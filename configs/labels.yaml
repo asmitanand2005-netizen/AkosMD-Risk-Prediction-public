@@ -1,0 +1,60 @@
+# Cohort and label settings (Phase 4). Every value is a choice signed off by the user
+# (clinician stand-in) on 14 Oct 2026; the reasons are in docs/design/phase4_labels.md
+# (section numbers and decisions D1 to D20 given beside each value).
+# tests/labels/test_config.py checks the lists below hold exactly the entries of design section 2.1.
+
+timezone: Asia/Kolkata                 # calendar days, months and years are Indian (section 2)
+extract_date: "2026-09-30 23:59:59"    # end of the data window, Indian time (section 2; inputs item 11)
+data_start: "2022-01-01 00:00:00"      # first moment the export covers, Indian time (section 2; D13)
+min_age_years: 21                      # D10
+cohort_hash_key: akosmd_cohort_4a      # the one-per-period lottery key (design section 2); 16 characters, as pandas' hash needs
+
+diabetes:
+  window_days: 395                     # H, the window (T, T + H] (D2)
+  diabetic_lookback_days: 455          # L, item 4 of 3.2 (D3); at least the longest lab pair gap
+  hba1c_loinc: "4548-4"
+  fpg_loinc: "1558-6"
+  hba1c_diabetic_pct: 6.5              # 6.5% or more (guide 3.4; ADA and WHO)
+  fpg_diabetic_mg_dl: 126              # 126 mg/dL or more
+  checkup_min_tests: 3                 # D1: distinct tests on one lab sampling day
+  glucose_loinc: ["4548-4", "1558-6"]  # D1: glucose tests (post-prandial and random join when the schema admits them)
+  rule1_min_gap_days: 14               # two HbA1c at least 14 days apart (guide 3.4)
+  pair_max_gap_days: 90                # every confirming pair within 90 days (D12)
+  rule4_min_gap_days: 30               # second rule-4 dispensing 30 to 90 days after the first (D12)
+  known_at_join_days: 182              # D13: a first known-case mention this soon after observable joining
+  other_diabetes_recent_days: 365      # D14: gestational or steroid-induced mention excludes this long
+
+# Diagnosis codes, matched as prefixes of icd10 ("E11" matches E11.9); `exact` entries match
+# the whole code only (a bare "O24").
+diagnosis_codes:
+  diabetes_exclude:                    # 3.2 item 1 (type 1 is item 5)
+    prefix: [E11, E12, E13, E14, O24.0, O24.1, O24.2, O24.3]
+  diabetes_rule3:                      # may start a label through rule 3 (E14: D4a)
+    prefix: [E11, E14]
+  diabetes_type1:                      # 3.2 item 5, at any time (D14)
+    prefix: [E10]
+  diabetes_gestational:                # 3.2 item 5, recent only (D14)
+    prefix: [O24.4, O24.9]
+    exact: [O24]
+  diabetes_any:                        # D13: the member's first diabetes code
+    prefix: [E10, E11, E12, E13, E14, O24]
+  prediabetes:                         # never excludes (inputs item 3b); metformin report only
+    prefix: [R73]
+  pcos:                                # metformin report only
+    prefix: [E28.2]
+  pregnancy:                           # counted and reported; an exclusion once real data records it
+    prefix: [O]
+  hypertension_include:                # step 4c (4.1 rule 1)
+    prefix: [I10, I11, I12, I13]
+  hypertension_not_included:           # never a hypertension diagnosis (D4b)
+    prefix: [I15, O10, O11, O12, O13, O14, O15, O16, I27, R03.0]
+
+# Drug lists, matched as prefixes of the component's ATC code (design 2.1).
+drugs:
+  diabetes_exclude_atc: [A10]                          # 3.2 item 2, dispensed or prescribed
+  diabetes_exclude_product_types: [diabetes_supply]    # strips and lancets (no ATC code)
+  rule3_confirm_atc: [A10]                             # a dispensing that confirms rule 3
+  rule4_atc: [A10BB, A10BH, A10BG, A10BF, A10A, A10BX02, A10BX03]   # D6
+  hypertension_treatment_atc: [C02, C03, C07, C08, C09]             # D7
+  hypertension_core_atc: [C09A, C09C, C08C, C03AA, C03BA]           # 4.1 rule 1
+  hypertension_multi_use_atc: [C07, C08D, C03CA, C03DA, C02CA, C02A, C09DX04]   # D4c

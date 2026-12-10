@@ -1,0 +1,179 @@
+# The step 7b freeze rebuilt on the Windows laptop on 2 Nov 2026 (scripts/freeze_models.py in a scratch copy, the same
+# cohorts, split and settings as the signed configs/frozen_7b.yaml). Phase 8 explains these models (the user's decision of
+# 2 Nov 2026); configs/frozen_7b.yaml stays the signed record. Do not edit by hand.
+frozen_on: '2026-11-02'
+sha256:
+  models_yaml: 099e64ad4f9d9d1e1b0ee99dd44efdfe03253b48f4b1a946521da8fd0a156cc1
+  evaluation_yaml: a8d2e8ab7e49215bdf41f4190414b5fa1470f7259cc37753167aa25755655c05
+  requirements_lock: a57c22607972d8cc100ccfae1fc9c99481d925383b4fc16613135e8671e4a9d2
+tasks:
+  diabetes:
+    rows: 123758
+    members: 78864
+    events: 585
+    main:
+      model: logistic regression
+      set: core set
+      C: 0.1
+      columns: 18
+      feature_list_sha256: 3a7a9af9659b72dfa0835c4f4c3a2fe6079eae66b9f202131ef77f9c57e06fa3
+      platt:
+        slope: 1.1781211341703395
+        intercept: 0.6701232789950256
+      operating_threshold: 0.008839020596970549
+      table_thresholds:
+        sensitivity 0.6: 0.022921231222925824
+        sensitivity 0.7: 0.01504209735211596
+        sensitivity 0.8: 0.008839020596970549
+        sensitivity 0.9: 0.0035662897895024056
+        top 5% flagged: 0.02317267774453585
+        top 10% flagged: 0.010156930281066534
+        top 20% flagged: 0.0035789265830419442
+      fold_mean_auroc: 0.9266886888643404
+      recalibrated_slope: 1.0000000000000002
+      recalibrated_o_e: 1.0000000000000004
+      operating:
+        sensitivity: 0.8
+        specificity: 0.8923871302964124
+        ppv: 0.03410333017561758
+        flagged: 0.11088576092050614
+      final_to_oof_logit_spread: 1.011941822169823
+      files:
+        model: data/models/diabetes_logistic_regression.joblib
+        dev_predictions: data/models/diabetes_logistic_regression_dev.parquet
+        oof_predictions: data/models/diabetes_logistic_regression_oof.parquet
+      sha256:
+        dev_predictions: d6b8b32b899c18ad2c8ade448b4ba64556f2f655eb8c5634c567376cda5355c6
+        oof_predictions: a02f1783c589482f4cb2c478da1954f546e5f590cd5d42601bc8ad522405d055
+    secondary:
+      model: lightgbm
+      set: all features
+      num_leaves: 7
+      min_child_samples: 400
+      rounds: 166
+      fold_rounds:
+      - 185
+      - 173
+      - 151
+      - 204
+      - 118
+      columns: 48
+      feature_list_sha256: 48049691134c84ef020995a38df1b332755b5438e9b2fecbe543d40c655a0393
+      platt:
+        slope: 0.9740202535109712
+        intercept: -0.10376292690653824
+      operating_threshold: 0.008062587025757751
+      table_thresholds:
+        sensitivity 0.6: 0.01958586718158687
+        sensitivity 0.7: 0.013048847614747122
+        sensitivity 0.8: 0.008062587025757751
+        sensitivity 0.9: 0.003812007508116948
+        top 5% flagged: 0.020184145727769807
+        top 10% flagged: 0.009674715391582416
+        top 20% flagged: 0.003785149859372103
+      fold_mean_auroc: 0.9285191587437988
+      recalibrated_slope: 1.0000000000000004
+      recalibrated_o_e: 1.0000000000000009
+      operating:
+        sensitivity: 0.8
+        specificity: 0.8881167138902194
+        ppv: 0.032844410134044495
+        flagged: 0.11513599120864913
+      final_to_oof_logit_spread: 1.0174397117920506
+      files:
+        model: data/models/diabetes_lightgbm.txt
+        dev_predictions: data/models/diabetes_lightgbm_dev.parquet
+        oof_predictions: data/models/diabetes_lightgbm_oof.parquet
+      sha256:
+        dev_predictions: d90c6020ead54d88de726e42bc6d9887d29e57f77dd7c85e442ecbc9bf2c8210
+        oof_predictions: 21032fa3cbfbb9af2f13a3562027e2a424dcb662b7fc2663cf9530bea9684efc
+    comparator: prediabetic range
+    sha256:
+      cohort_file: 620b88455d958152f879372c22df65c977b15fbc2a448b992543694b5cf756a0
+      feature_file: 8a0797cc8eb6fdd0432ab1c0fc5cf6004e6dd3f439df3d8293561605abf0dc94
+    test_period: index dates from 01 Sep 2024 (Indian time)
+  hypertension:
+    rows: 23735
+    members: 9541
+    events: 7403
+    main:
+      model: logistic regression
+      set: all features
+      C: 0.1
+      columns: 63
+      feature_list_sha256: 0ebaf79fae0d75aa440c3d8d30c27029acceca09025de0f917e308e6f9c58199
+      platt:
+        slope: 0.9811428651081208
+        intercept: -0.014842171418152295
+      operating_threshold: 0.4293832288898746
+      table_thresholds:
+        sensitivity 0.6: 0.3241657958527034
+        sensitivity 0.7: 0.2876141581536334
+        sensitivity 0.8: 0.24791206756598141
+        sensitivity 0.9: 0.19900225498170296
+        top 5% flagged: 0.591734656232743
+        top 10% flagged: 0.5176149722126344
+        top 20% flagged: 0.4293832288898746
+      fold_mean_auroc: 0.6934029159625259
+      recalibrated_slope: 1.0
+      recalibrated_o_e: 1.0
+      operating:
+        sensitivity: 0.33770093205457247
+        specificity: 0.862417340191036
+        ppv: 0.5266484095218033
+        flagged: 0.2
+      final_to_oof_logit_spread: 1.0035823533086357
+      files:
+        model: data/models/hypertension_logistic_regression.joblib
+        dev_predictions: data/models/hypertension_logistic_regression_dev.parquet
+        oof_predictions: data/models/hypertension_logistic_regression_oof.parquet
+      sha256:
+        dev_predictions: 944704f63d7e5a5a9ae5f10fff412d383b314e1efdde8cb8803ce3a8578a42a1
+        oof_predictions: 4a8c16872d9f4d72b955a11424f96f6bfc67a24fe73152475798a98558c9b89e
+    secondary:
+      model: lightgbm
+      set: all features
+      num_leaves: 15
+      min_child_samples: 100
+      rounds: 210
+      fold_rounds:
+      - 258
+      - 226
+      - 183
+      - 207
+      - 177
+      columns: 63
+      feature_list_sha256: 0ebaf79fae0d75aa440c3d8d30c27029acceca09025de0f917e308e6f9c58199
+      platt:
+        slope: 1.0250614254372121
+        intercept: 0.019102036576448097
+      operating_threshold: 0.43688220794245575
+      table_thresholds:
+        sensitivity 0.6: 0.3322910419058204
+        sensitivity 0.7: 0.29225233195463013
+        sensitivity 0.8: 0.25192741598202323
+        sensitivity 0.9: 0.19477486623617724
+        top 5% flagged: 0.5961296812477329
+        top 10% flagged: 0.5237748785227121
+        top 20% flagged: 0.43688220794245575
+      fold_mean_auroc: 0.6999803244840035
+      recalibrated_slope: 1.0
+      recalibrated_o_e: 1.0
+      operating:
+        sensitivity: 0.3452654329325949
+        specificity: 0.8658461915258389
+        ppv: 0.5384453338950916
+        flagged: 0.2
+      final_to_oof_logit_spread: 1.0051686901207217
+      files:
+        model: data/models/hypertension_lightgbm.txt
+        dev_predictions: data/models/hypertension_lightgbm_dev.parquet
+        oof_predictions: data/models/hypertension_lightgbm_oof.parquet
+      sha256:
+        dev_predictions: fe6fea8d03ff62fb26826f40444cddb5e78cd849265eb98735b662756256e163
+        oof_predictions: 5c1ab127ccbdd6534faf5ac807fd1b9b277695995cb38eed75cde9d5d182e735
+    comparator: high-normal index reading
+    sha256:
+      cohort_file: 246d82fcda00e5a18599e42d22ed0d01c7d51da50d74ee4711786a1087adeba5
+      feature_file: 5089d864da455375663d7353a2d24503073d3784247400b700cdf09b2d589c46
+    test_period: index dates from 01 Apr 2025 (Indian time)

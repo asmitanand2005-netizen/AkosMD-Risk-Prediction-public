@@ -1,0 +1,18 @@
+raw_name,loinc,note
+hba1c,4548-4,
+glycosylated hb,4548-4,
+glycated haemoglobin (hba1c),4548-4,
+glycated hemoglobin,4548-4,
+a1c,4548-4,guide 6.1 example
+ghb,4548-4,guide 6.1 example
+fasting blood sugar,1558-6,
+fbs,1558-6,
+glucose - fasting,1558-6,
+plasma glucose fasting,1558-6,
+fasting plasma glucose,1558-6,
+serum creatinine,2160-0,
+creatinine,2160-0,
+"creatinine, serum",2160-0,
+total cholesterol,2093-3,
+"cholesterol, total",2093-3,
+cholesterol - total,2093-3,

@@ -1,0 +1,13 @@
+# Written by step 7c when the test set was opened; do not edit or delete.
+opened_on: '2026-10-23T21:33:32+00:00'
+commit: a862e2c3853ff5293beb4477e9c53db30188ce54
+plan_sha256: b8873b56fa2fd5f8fcfebf8ab09558815e967cb884cd529cb5193c859712828a
+frozen_record_sha256: 9333e33d64f4fe57262c2acd6e7ce0f4025ccb84c8889ab70d1147e1d94deaf0
+splits_yaml_sha256: e3f60f72d040b88c3d16de7b0ad4ef8413c021f6ca2366d2a0c5d7a8f6525593
+report_sha256: ade938b4afea9b937aff9acecf1c1255de3c4cf85e271ddbdaa2b58358639281
+passed:
+  diabetes: true
+  hypertension: true
+test_predictions_sha256:
+  diabetes: 11ae748879cf6ea9747bdbdecd4a71e42df5b9d5f855234e968f785deae005b8
+  hypertension: 101e528d3b53d678c062ee12e8e3563af65b82f9cc87d466b51150ff5e402813

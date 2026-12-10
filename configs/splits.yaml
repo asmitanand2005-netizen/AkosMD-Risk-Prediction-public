@@ -1,0 +1,26 @@
+# The member-and-time split (step 6a; docs/design/phase6_models.md section 2, decisions G1 to G4 accepted by the
+# user on 22 Oct 2026). src/akosmd_risk/splits.py reads this file; scripts/make_splits.py writes the split files
+# and records the locks below.
+
+test_share: 0.40                 # G1: share of members drawn to the test side
+member_hash_key: akosmd_split_6a1   # the fixed draw (16 characters, as pandas' hash needs); never change after locking
+test_from:                       # G2: the test period starts here (Indian time); the last 12 labelled months
+  diabetes: "2024-09-01 00:00:00"
+  hypertension: "2025-04-01 00:00:00"
+external_clients: []             # G4: clients held out as an external test; none for synthetic data
+population:                      # G3: the synthetic population the split is made on, 212,500 members in all
+  members_per_chunk: 42500       # one 170,000-member run ran out of memory (about 14 GB, 22 Oct 2026), so the
+  seeds: [42, 43, 44, 45, 46]    # population is independent chunks (scripts/make_population.py); seed 46 added
+                                 # on 22 Oct 2026 for at least 100 diabetes test events (DECISIONS.md)
+
+# Written by scripts/make_splits.py --lock: the SHA-256 of each task's test rows (member_id and index_time, sorted)
+# and the date. The loader checks it before Phase 7 may unlock the test set.
+locks:
+  diabetes:
+    date: '2026-10-22'
+    rows: 26938
+    sha256: 450e6abba016aa6405372a67e6a5af986aca53cd8a19e6ae3af488cb2aebbf87
+  hypertension:
+    date: '2026-10-22'
+    rows: 8385
+    sha256: ac6b16d0a1f3eb250a97d512e7970cea86893bcab5db0018c2b8e103db459f77

@@ -1,0 +1,19 @@
+# Settings for the adapter of AkosMD's current (synthetic-shaped) export format.
+# Every rule and its reason: docs/design/phase3_adapter.md.
+files:
+  members: members.csv
+  labs: lab_reports.csv
+  kiosk: vitals_kiosk.csv
+  home_bp: vitals_home_bp.csv
+  pharmacy: pharmacy_orders.csv
+  teleconsults: teleconsults.csv
+test_account_pattern: '^TEST\d+$'   # guide 11.6: test and demo accounts
+glucose_mg_dl_floor: 30             # fasting glucose "mg/dL" below this is read as mmol/L (project choice, clinician sign-off)
+glucose_ambiguous_upper_mg_dl: 45  # in a lab-month that reports mmol/L, 30 to 45 "mg/dL" could be either unit (540 to 810 mg/dL if mmol/L): dropped as ambiguous
+hba1c_mmol_mol_floor: 20           # an HbA1c stated in mmol/mol below this (about 4.0%) is really a % value mislabelled: dropped as ambiguous (the user's decision of 16 Oct 2026, the mirror of D19c)
+specimen_rejected_texts: ["", "na", "hemolysed", "haemolysed", "hemolyzed", "haemolyzed", "qns", "clotted", "insufficient sample", "lipemic", "lipaemic", "icteric", "sample rejected"]   # result texts that mean no result (compared in lower case); any other unreadable text is unreadable_result and is reported
+glucose_mmol_l_ceiling: 40         # a glucose stated in mmol/L above this (about 720 mg/dL) is really mg/dL mislabelled: dropped as ambiguous (D19c, clinician sign-off 14 Oct 2026)
+glucose_unit_min_results: 5         # a lab-month needs this many glucose results before its units are judged (project choice)
+late_upload_hours: 24               # guide 9.2: home readings uploaded later than this are noted, not dropped
+order_statuses_not_dispensed: [pending]   # not delivered when the data were extracted: dropped as not_dispensed
+order_statuses_used: [delivered]     # statuses that mean the medicine was dispensed; "cancelled" is dropped as cancelled, the list above as not_dispensed, anything else as unknown_status

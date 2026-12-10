@@ -1,0 +1,11 @@
+﻿data/raw/*
+data/canonical/*
+data/cohorts/*
+data/features/*
+data/splits/*
+data/population/*
+data/models/*.tmp
+!data/**/.gitkeep
+__pycache__/
+.pytest_cache/
+.venv/

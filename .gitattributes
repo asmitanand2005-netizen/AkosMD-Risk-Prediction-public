@@ -1,0 +1,9 @@
+# Every text file keeps LF line endings on every machine, so a file checked out on Windows is byte-identical
+# to the committed one: signed fingerprints (configs/validation_signoff.yaml, configs/frozen_7b.yaml) and
+# hashed settings files must match on every operating system (found 2 Nov 2026 on the Windows laptop).
+* text=auto eol=lf
+*.parquet binary
+*.joblib binary
+*.png binary
+*.xlsx binary
+*.docx binary

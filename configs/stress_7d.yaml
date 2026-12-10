@@ -1,0 +1,21 @@
+# Step 7d settings (docs/design/phase7_evaluation.md section 9, J9 and J10; the signed plan
+# docs/validation_plan_7.md). The tolerances, the noise size, the incidence factors and the number of error
+# samples are in configs/evaluation.yaml (`stress`), frozen and signed; this file only holds what the plan left
+# to step 7d: seeds, repeats and which features count as BP values. Nothing here changes a model.
+
+seed: 7                   # every random draw of step 7d starts from this seed
+
+bp_noise:
+  repeats: 20             # independent noise draws; the judged change is the largest of them
+  # The BP value features (design section 9: "kiosk and home systolic and diastolic levels and means; not
+  # counts, flags, shares or spreads"). Slopes, spreads and the morning minus evening difference are not levels.
+  columns: [kiosk_sbp_last, kiosk_dbp_last, kiosk_sbp_index, kiosk_dbp_index, kiosk_sbp_mean_90,
+            kiosk_dbp_mean_90, kiosk_sbp_max_365, home_sbp_mean_30, home_dbp_mean_30]
+
+incidence:
+  repeats: 20             # resamples per factor; the report gives their means
+
+# Extreme inputs: a feature that is a measured lab or BP level (its catalogue concept has plausibility limits in
+# src/akosmd_risk/schema.py and its name ends in one of these) is set to those limits; every other feature to
+# the smallest and largest value seen on development rows.
+level_suffixes: [_last, _max, _index, _mean_90, _mean_30, _max_365]

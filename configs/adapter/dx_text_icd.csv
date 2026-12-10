@@ -1,0 +1,16 @@
+order,pattern,icd10,meaning
+1,\bno\b|\bnot\b|\bnon\b|\bnon-|\bnil\b|\bdenies\b|\br/o\b|\brule[sd]? out\b|\?|\bsuspect\w*|\bquery\b|\bprobable\b|\bpossible\b|\bf/h\w*|\bfhx?\b|\bfamily\b|\bmother\b|\bfather\b|\bparents?\b,,"do not code: negation, doubt or family history (a person reads these)"
+2,"\bpulmonary\b|\bocular\b|\bintracranial\b|\bportal\b|\bgestational\b|\bpregnan\w*|\bpih\b|\bwhite coat\b|\bpre-?hypertensi\w*|\btype 1\b|\bt1dm\b|\bgdm\b|\binsipidus\b|\bsteroid[- ]induced\b|\bsecondary[\s,:(-]+(hypertensi\w*|htn)\b|\b(hypertensi\w*|htn)[\s,:(-]+secondary\b|\brenovascular\b|\brenal (hypertensi\w*|htn)\b|\brenal parenchymal\b|\brenal artery stenosis\b",,"do not code: conditions that look like hypertension or type 2 diabetes but are not (secondary and hypertension may be joined by spaces, a comma, a colon, a dash or a bracket, not by a full stop or semicolon)"
+3,\bpcos\b,E28.2,polycystic ovarian syndrome (before any sugar wording)
+4,\bprediabet\w*|\braised sugars?\b|\bsugars? borderline\b|\bborderline sugars?\b|\bimpaired fasting\b,R73.9,raised glucose without a diagnosis of diabetes (before any diabetes wording)
+5,\b(uncontrolled|poorly controlled) (sugars?|dm|t2dm|diabetes)\b|\b(sugars?|dm|t2dm|diabetes) (uncontrolled|poorly controlled)\b,E11.65,type 2 diabetes with hyperglycaemia (the words must be next to each other)
+6,\bt2dm\b|\btype 2 dm\b|\btype 2 diabetes\b|\bdm ii\b|\bdm 2\b|\bdm type 2\b,E11.9,type 2 diabetes without complications
+7,\bbp raised\b|\bbp borderline\b|\belevated bp\b|\braised bp\b,R03.0,elevated blood pressure without a diagnosis of hypertension
+8,\bhtn\b|\bhypertensi\w*|\bbp uncontrolled\b|\bbp still raised\b,I10,essential hypertension
+9,\burti\b|\bupper respiratory\b,J06.9,upper respiratory infection
+10,\bgastritis\b,K29.1,other acute gastritis
+11,\bfever\b,R50.9,fever
+12,\ballergic rhinitis\b,J30.4,allergic rhinitis
+13,\bback pain\b,M54.5,low back pain
+14,\bpharyngitis\b,J02.9,acute pharyngitis
+15,\bvitamin d\b,E55.9,vitamin D deficiency

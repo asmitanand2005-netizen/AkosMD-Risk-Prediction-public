@@ -1,0 +1,37 @@
+atc_prefix,drug_class,description
+A10A,insulin,Insulins and analogues
+A10BA,biguanide,Metformin
+A10BB,sulfonylurea,Glimepiride and other sulfonylureas
+A10BF,alpha_glucosidase_inhibitor,Voglibose and acarbose
+A10BG,thiazolidinedione,Pioglitazone
+A10BH,dpp4_inhibitor,Sitagliptin and other gliptins
+A10BJ,glp1_agonist,GLP-1 receptor agonists
+A10BK,sglt2_inhibitor,Gliflozins
+A10BX,other_glucose_lowering,Other glucose-lowering drugs
+C02A,central_antihypertensive,Centrally acting agents
+C02CA,alpha_blocker,Alpha-adrenoreceptor antagonists
+C03AA,thiazide,Thiazide diuretics
+C03BA,thiazide_like,Chlorthalidone and indapamide
+C03CA,loop_diuretic,Furosemide and torsemide
+C03DA,mineralocorticoid_antagonist,Spironolactone and eplerenone
+C07A,beta_blocker,Beta-blocking agents
+C08C,dihydropyridine_ccb,Amlodipine and other dihydropyridine calcium channel blockers
+C08D,non_dihydropyridine_ccb,Diltiazem and verapamil
+C09A,ace_inhibitor,ACE inhibitors
+C09C,arb,Angiotensin II receptor blockers
+C09DX04,arni,Sacubitril with valsartan
+C10AA,statin,HMG-CoA reductase inhibitors
+C10AB,fibrate,Fibrates
+H02AB,systemic_glucocorticoid,"Glucocorticoids for systemic use (not skin, inhaled or eye)"
+L04AD,calcineurin_inhibitor,Tacrolimus and ciclosporin
+N05A,antipsychotic,Antipsychotics (including N05AX such as risperidone and aripiprazole)
+N05AN,mood_stabiliser,Lithium: inside N05A but not an antipsychotic
+M01A,nsaid,Non-steroidal anti-inflammatory drugs (including nimesulide M01AX17)
+M01AX05,other_antirheumatic,Glucosamine: inside M01A but not an NSAID
+M01AX21,other_antirheumatic,Diacerein: inside M01A but not an NSAID
+N02BE,anilide_analgesic,Paracetamol
+A02BC,proton_pump_inhibitor,Pantoprazole and other PPIs
+J01,antibacterial,Systemic antibacterials
+R06A,antihistamine,Systemic antihistamines
+A12A,calcium_supplement,Calcium and calcium combinations
+A11CC,vitamin_d,Vitamin D and analogues

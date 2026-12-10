@@ -1,0 +1,53 @@
+# Runs the test suite on every pull request, so each PR shows a green tick
+# (all tests pass) or a red cross (something broke), and on every push to main.
+# Pushes to a step branch run nothing on their own: the PR runs them, which
+# saves the private repository's free Actions minutes (pushing to a branch with
+# an open PR used to run the suite twice, once per trigger). A branch without
+# a PR can still be tested by hand from the Actions tab (workflow_dispatch).
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch or PR cancels the run still going, since only
+# the latest commit matters. Runs on main are never cancelled, so every merge
+# is tested.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  locked:
+    # The real environment: exact versions from the lock file.
+    name: Python 3.13 (locked versions)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install exact package versions
+        run: python -m pip install -r requirements-lock.txt
+      - name: Run tests
+        run: python -m pytest -q
+
+  compatibility:
+    # The project promises Python 3.11 support. The lock file targets 3.13, so
+    # here pip picks versions within the ranges in requirements.txt instead.
+    name: Python 3.11 (compatible versions)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install versions within the allowed ranges
+        run: python -m pip install -r requirements.txt
+      - name: Run tests (except the locked-version check)
+        run: python -m pytest -q -m "not locked_env"

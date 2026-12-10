@@ -1,0 +1,65 @@
+# Phase 7 evaluation settings (docs/design/phase7_evaluation.md, J1 to J11 signed off by the user on 23 Oct 2026).
+
+drop_features: [demo_observable_days]   # J3: a clock, not a risk factor; left out of every Phase 7 model
+
+bootstrap:                # J6: member-level, percentile 95% intervals
+  n_boot: 1000
+  seed: 2026
+
+comparator:               # the rule baseline each model is compared with (step 6b; guide 15.5)
+  diabetes: prediabetic range
+  hypertension: high-normal index reading
+
+calibration_bins: 10      # guide 15.6: tenths of risk, each with a Wilson 95% interval
+
+risk_bands:               # guide 15.6: the histogram of risks, and calibration in the tail where decisions are made
+  diabetes: [0, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 1.0]   # the operating threshold falls near 0.01
+  hypertension: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 1.0]
+
+operating_threshold:      # J4: chosen on development predictions, fixed as a risk value
+  diabetes: {sensitivity: 0.8}        # the follow-up (a repeat HbA1c) is cheap; a missed onset costs a year
+  hypertension: {share_flagged: 0.2}  # the follow-up (a care manager's call) is limited by staff time
+
+table_thresholds:         # J4: the threshold table's other rows, chosen the same way
+  sensitivity: [0.6, 0.7, 0.8, 0.9]
+  share_flagged: [0.05, 0.10, 0.20]
+
+decision_curve:           # J6: threshold probabilities around each task's event rate (guide 15.4)
+  diabetes: {from: 0.005, to: 0.10, step: 0.005}
+  hypertension: {from: 0.10, to: 0.60, step: 0.025}
+
+pass_criteria:            # J7: judged in step 7c, written into the validation plan in 7b
+  auroc_drop: 0.03        # test AUROC no more than this below the development fold mean
+  cal_slope: [0.85, 1.15] # the slope's 95% interval must overlap this band
+  o_e: [0.8, 1.25]        # observed over expected events, point estimate
+
+too_good:                 # J10, the development side (step 7b): the diabetes ablation
+  glucose_values: [lab_hba1c_last, lab_hba1c_slope_year, lab_hba1c_max, lab_fpg_last, lab_fpg_slope_year,
+                   lab_fpg_max, lab_fpg_sd, lab_prediabetic_last, lab_diabetic_ever]   # computed from HbA1c or FPG results
+  glucose_other: [lab_glucose_tests_n, lab_days_between_glucose_tests, dx_prediabetes] # how often tested; the consult
+                                                                                        # a diabetic result triggers
+
+final_models:             # J2 and design section 3: the settings chosen in steps 6c and 6d, not rerun (design
+                          # section 4); feature sets less drop_features. Sources: docs/study/logistic_6c.md and
+                          # docs/study/lightgbm_6d.md. LightGBM's rounds come from code (the mean fold refit count).
+  diabetes:
+    logistic: {set: core set, C: 0.1}
+    lightgbm: {set: all features, num_leaves: 7, min_child_samples: 400}
+  hypertension:
+    logistic: {set: all features, C: 0.1}
+    lightgbm: {set: all features, num_leaves: 15, min_child_samples: 100}
+
+subgroups:                # J8 (design section 9; guide 18.1 to 18.3)
+  age_bands: [[18, 30], [30, 40], [40, 50], [50, 60], [60, 200]]   # [from, below); 200 means "and over"
+  counts_only_below: 20   # fewer test events: counts only (guide 18.2)
+  judged_from: 100        # at least this many test events: guide 18.3's criteria apply
+  auroc_within: 0.05      # of the overall AUROC
+  o_e: [0.8, 1.25]
+  sensitivity_gap: 0.10   # largest gap between two groups of one dimension, at the operating threshold
+
+stress:                   # J9 (design section 9; guide 16.5)
+  missing_latest_lab_auroc_drop: 0.04
+  bp_noise_mmhg: 3
+  bp_noise_auroc_change: 0.01
+  incidence_factors: [0.5, 2.0]
+  error_samples: 30       # false negatives and false positives per task for review (guide 15.7)

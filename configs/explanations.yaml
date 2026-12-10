@@ -1,0 +1,218 @@
+# Phase 8 settings (docs/design/phase8_explanations.md, signed off 2 Nov 2026: K1 to K9). Every value here is a
+# design choice copied from the design; tests/explain/test_explanation_settings.py checks it against the design's tables.
+
+floor: 0.01            # K6: a unit is judged only if its mean absolute contribution (recalibrated log-odds) reaches this
+flag_share: 0.25       # K6: a spline feature sloping against its declaration over more than this share of its range is flagged
+range_percentiles: [5, 95]   # K6: the range over which a spline feature's curve is read
+top_factors: 5         # K5: factors shown per member (guide 17.2: three to five)
+
+# K4: groups. The first matching prefix wins; a missing indicator joins its feature (section 5).
+groups:
+  - [lab_hba1c, Blood sugar]
+  - [lab_fpg, Blood sugar]
+  - [lab_prediabetic, Blood sugar]
+  - [lab_diabetic, Blood sugar]
+  - [lab_glucose_tests, Glucose testing]
+  - [lab_days_between_glucose, Glucose testing]
+  - [lab_egfr, Kidney function]
+  - [lab_chol, Cholesterol]
+  - [kiosk_bmi, BMI and weight]
+  - [kiosk_weight, BMI and weight]
+  - [kiosk_sbp, Kiosk BP]
+  - [kiosk_dbp, Kiosk BP]
+  - [kiosk_visits, Kiosk visits]
+  - [kiosk_days_since, Kiosk visits]
+  - [kiosk_pulse, Pulse]
+  - [home_has_data, Home BP monitoring]
+  - [home_sessions, Home BP monitoring]
+  - [home_days_measured, Home BP monitoring]
+  - [home_days_since, Home BP monitoring]
+  - [home_manual, Home BP monitoring]
+  - [home_, Home BP levels]
+  - [rx_bp, BP medicines]
+  - [rx_, Other medicines]
+  - [demo_age, Age]
+  - [demo_male, Sex]
+  - [demo_fam, Family history]
+  - [dx_prediabetes, Raised-sugars consult]
+  - [dx_consults, Consults]
+  - [dx_, Other diagnoses]
+
+# K6: families of features measuring the same quantity, judged together against their anchors (higher anchor means
+# higher risk; with two anchors both must match). A family is used only when two or more members are in the model.
+families:
+  Blood sugar:
+    members: [lab_hba1c_last, lab_hba1c_slope_year, lab_fpg_last, lab_fpg_slope_year, lab_prediabetic_last]
+    anchors: [lab_hba1c_last, lab_fpg_last]
+  Kiosk BP:
+    members: [kiosk_sbp_index, kiosk_dbp_index, kiosk_sbp_mean_90, kiosk_dbp_mean_90, kiosk_sbp_max_365,
+              kiosk_sbp_sd_365, kiosk_sbp_slope_year, kiosk_sbp_last, kiosk_dbp_last]
+    anchors: [kiosk_sbp_mean_90, kiosk_dbp_mean_90]
+  Home BP levels:
+    members: [home_sbp_mean_30, home_dbp_mean_30, home_sbp_sd_30, home_share_high_30, home_morning_evening_sbp_90]
+    anchors: [home_sbp_mean_30]
+  BMI and weight:
+    members: [kiosk_bmi_last, kiosk_weight_change_365]
+    anchors: [kiosk_bmi_last]
+  BP refills:
+    members: [rx_bp_days_since_last, rx_bp_blocks_dispensed_180]
+    anchors: [rx_bp_days_since_last]
+  BP treatment changes:
+    members: [rx_bp_classes_180, rx_bp_class_added_180, rx_bp_new_start_180]
+    anchors: [rx_bp_classes_180]
+
+# K6: the declared direction of every feature (higher value means: higher, lower, ambiguous, none) and whether the
+# synthetic generator gives it a path to the outcome (yes, indirect, weak, none). Declared before any model
+# direction was computed (design section 6).
+declarations:
+  diabetes:
+    lab_hba1c_last: {expected: higher, mechanism: "yes, direct"}
+    lab_fpg_last: {expected: higher, mechanism: "yes, direct"}
+    lab_hba1c_slope_year: {expected: ambiguous, mechanism: "yes (declines), offset by measurement noise"}
+    lab_fpg_slope_year: {expected: ambiguous, mechanism: "yes (declines), offset by measurement noise"}
+    lab_prediabetic_last: {expected: higher, mechanism: "yes, direct"}
+    kiosk_bmi_last: {expected: higher, mechanism: "yes"}
+    demo_age: {expected: higher, mechanism: "yes"}
+    demo_fam_hx_diabetes: {expected: higher, mechanism: "yes"}
+    dx_prediabetes: {expected: higher, mechanism: "indirect (inferred from notes after raised results)"}
+    demo_male: {expected: none, mechanism: "yes, small"}
+  hypertension:
+    kiosk_sbp_index: {expected: higher, mechanism: "yes"}
+    kiosk_dbp_index: {expected: higher, mechanism: "yes"}
+    kiosk_sbp_mean_90: {expected: higher, mechanism: "yes"}
+    kiosk_dbp_mean_90: {expected: higher, mechanism: "yes"}
+    kiosk_sbp_max_365: {expected: higher, mechanism: "yes"}
+    home_sbp_mean_30: {expected: higher, mechanism: "yes"}
+    home_dbp_mean_30: {expected: higher, mechanism: "yes"}
+    home_share_high_30: {expected: higher, mechanism: "yes"}
+    kiosk_sbp_sd_365: {expected: higher, mechanism: "indirect (lapses move BP)"}
+    home_sbp_sd_30: {expected: higher, mechanism: "indirect (lapses move BP)"}
+    kiosk_sbp_slope_year: {expected: ambiguous, mechanism: "weak (personal rise; lapses)"}
+    home_morning_evening_sbp_90: {expected: higher, mechanism: "none (a fixed device offset)"}
+    rx_bp_classes_180: {expected: higher, mechanism: "yes (a second drug after a high reading; a lapse loses both)"}
+    rx_bp_class_added_180: {expected: higher, mechanism: "yes (a second drug after a high reading; a lapse loses both)"}
+    rx_bp_new_start_180: {expected: higher, mechanism: "yes (the effect builds over a month)"}
+    rx_bp_days_since_last: {expected: higher, mechanism: "yes, diluted (about 40% of refills happen outside AkosMD)"}
+    rx_bp_blocks_dispensed_180: {expected: lower, mechanism: "yes, diluted the same way"}
+    rx_nsaid_n: {expected: higher, mechanism: "none"}
+    rx_glucose_lowering: {expected: higher, mechanism: "none (only through age and BMI)"}
+    dx_diabetes: {expected: higher, mechanism: "none (only through age and BMI)"}
+    lab_hba1c_last: {expected: higher, mechanism: "none (only through age and BMI)"}
+    demo_age: {expected: higher, mechanism: "yes"}
+    kiosk_bmi_last: {expected: higher, mechanism: "yes"}
+    demo_fam_hx_hypertension: {expected: higher, mechanism: "yes"}
+    kiosk_weight_change_365: {expected: higher, mechanism: "weak"}
+    lab_egfr_last: {expected: lower, mechanism: "none (an age and sex proxy)"}
+    lab_chol_last: {expected: none, mechanism: "none"}
+    rx_statin: {expected: none, mechanism: "none"}
+    kiosk_pulse_last: {expected: none, mechanism: "none"}
+    demo_male: {expected: none, mechanism: "yes"}
+    home_has_data_90: {expected: none, mechanism: "two opposite paths (measuring falls in a lapse; a label needs readings)"}
+    home_sessions_n_30: {expected: none, mechanism: "two opposite paths (measuring falls in a lapse; a label needs readings)"}
+    home_days_measured_30: {expected: none, mechanism: "two opposite paths (measuring falls in a lapse; a label needs readings)"}
+    home_days_since_last: {expected: none, mechanism: "two opposite paths (measuring falls in a lapse; a label needs readings)"}
+    home_manual_share_90: {expected: none, mechanism: "none"}
+    kiosk_visits_n: {expected: none, mechanism: "two opposite paths (measuring falls in a lapse; a label needs readings)"}
+    kiosk_days_since_prev: {expected: none, mechanism: "two opposite paths (measuring falls in a lapse; a label needs readings)"}
+    dx_consults_n: {expected: none, mechanism: "two opposite paths (measuring falls in a lapse; a label needs readings)"}
+
+# K5: reason texts, approved by the user on 3 Nov 2026 (with four fixes: missing secondary details left out,
+# "not recorded" for history, a group with nothing measured described in words, and female shown for women).
+# Each group lists its parts in order: [feature, words, format, shown when missing]. Format "flag" shows the words
+# only when the flag is 1; "choice:<for 1>|<for 0>" shows one of two words. A part with no fourth item is left out
+# when its value is missing; with one, that text is shown ("not measured", "not recorded"). A part whose feature is
+# not in the model is left out. When none of a group's parts is measured, the group's `when_none` text is shown.
+# The wording never implies cause (guide 17.6): the factor is associated with a higher or lower predicted risk.
+reason_texts:
+  Blood sugar:
+    - [lab_hba1c_last, "latest HbA1c", "{:.1f}%", "not measured"]
+    - [lab_fpg_last, "latest fasting glucose", "{:.0f} mg/dL", "not measured"]
+    - [lab_hba1c_slope_year, "HbA1c change", "{:+.2f}% per year"]
+    - [lab_fpg_slope_year, "fasting glucose change", "{:+.0f} mg/dL per year"]
+    - [lab_hba1c_max, "highest HbA1c in two years", "{:.1f}%"]
+    - [lab_prediabetic_last, "last result in the prediabetes range", "flag"]
+  Glucose testing:
+    - [lab_glucose_tests_n, "glucose tests before this check-up", "{:.0f}"]
+    - [lab_days_between_glucose_tests, "days since the previous glucose test", "{:.0f}", "no earlier test"]
+  Kidney function:
+    - [lab_egfr_last, "latest eGFR", "{:.0f} mL/min/1.73 m2", "not measured"]
+  Cholesterol:
+    - [lab_chol_last, "latest total cholesterol", "{:.0f} mg/dL", "not measured"]
+  BMI and weight:
+    - [kiosk_bmi_last, "BMI", "{:.1f}", "not measured"]
+    - [kiosk_weight_change_365, "weight change in a year", "{:+.1f} kg"]
+  Kiosk BP:
+    - [kiosk_sbp_index, "BP at this kiosk reading", "{:.0f}", "not measured"]
+    - [kiosk_dbp_index, "/", "{:.0f} mmHg"]
+    - [kiosk_sbp_mean_90, "average kiosk BP in 90 days", "{:.0f}"]
+    - [kiosk_dbp_mean_90, "/", "{:.0f} mmHg"]
+    - [kiosk_sbp_last, "last kiosk BP", "{:.0f}", "not measured"]
+    - [kiosk_dbp_last, "/", "{:.0f} mmHg"]
+    - [kiosk_sbp_max_365, "highest kiosk systolic BP in a year", "{:.0f} mmHg"]
+    - [kiosk_sbp_sd_365, "variation in kiosk systolic BP", "{:.0f} mmHg"]
+    - [kiosk_sbp_slope_year, "kiosk systolic BP change", "{:+.0f} mmHg per year"]
+  Kiosk visits:
+    - [kiosk_visits_n, "kiosk visits in a year", "{:.0f}"]
+    - [kiosk_days_since_prev, "days since the previous kiosk visit", "{:.0f}", "no earlier visit"]
+  Pulse:
+    - [kiosk_pulse_last, "last pulse", "{:.0f} per minute", "not measured"]
+  Home BP levels:
+    - [home_sbp_mean_30, "average home BP in 30 days", "{:.0f}"]
+    - [home_dbp_mean_30, "/", "{:.0f} mmHg"]
+    - [home_share_high_30, "home readings at 135/85 or more", "{:.0%}"]
+    - [home_morning_evening_sbp_90, "morning minus evening systolic BP", "{:+.0f} mmHg"]
+    - [home_sbp_sd_30, "variation in home systolic BP", "{:.0f} mmHg"]
+  Home BP monitoring:
+    - [home_sessions_n_30, "home BP sessions in 30 days", "nonzero:{:.0f}"]
+    - [home_days_measured_30, "days with home readings in 30 days", "nonzero:{:.0f}"]
+    - [home_days_since_last, "days since the last home reading", "{:.0f}", "no home readings"]
+    - [home_has_data_90, "uses a home BP monitor", "flag"]
+  BP medicines:
+    - [rx_bp_classes_180, "BP medicine classes in 6 months", "{:.0f}"]
+    - [rx_bp_days_since_last, "days since the last BP medicine refill", "{:.0f}", "no refill on record"]
+    - [rx_bp_blocks_dispensed_180, "months with a BP medicine refill, of the last 6", "{:.0f}"]
+    - [rx_bp_new_start_180, "BP medicine started in the last 6 months", "flag"]
+    - [rx_bp_class_added_180, "a BP medicine class added in the last 6 months", "flag"]
+  Other medicines:
+    - [rx_statin, "takes a statin", "flag"]
+    - [rx_nsaid_n, "pain-relief (NSAID) orders in a year", "{:.0f}"]
+    - [rx_glucose_lowering, "takes a diabetes medicine", "flag"]
+  Age:
+    - [demo_age, "age", "{:.0f}"]
+  Sex:
+    - [demo_male, "", "choice:male|female", "sex not recorded"]
+  Family history:
+    - [demo_fam_hx_diabetes, "", "choice:family history of diabetes|no family history of diabetes", "family history of diabetes not recorded"]
+    - [demo_fam_hx_hypertension, "", "choice:family history of hypertension|no family history of hypertension", "family history of hypertension not recorded"]
+  Raised-sugars consult:
+    - [dx_prediabetes, "", "choice:a doctor noted raised sugars|no doctor's note of raised sugars"]
+  Consults:
+    - [dx_consults_n, "teleconsults in a year", "{:.0f}"]
+  Other diagnoses:
+    - [dx_diabetes, "", "choice:diabetes recorded|no diabetes recorded"]
+
+# Model features with no part in the approved reason texts. Their contributions still count in their group's size
+# and direction; only their values are not shown. Listed so that a new model feature cannot drop out of the texts
+# silently (tests/explain/test_reasons.py and scripts/explain_models.py check every model feature is in a template
+# or here). Whether to add parts for them is open for the user (step 8b review, question 4).
+left_out_of_reason_texts:
+  diabetes: []
+  hypertension: [home_manual_share_90]   # no generator mechanism, size 0.011 (the user's decision of 3 Nov)
+
+# K8: a reference cell needs at least this many development rows; below it the age band with both sexes is used,
+# and below that every row (the user's decision of 3 Nov 2026).
+reference_min_rows: 30
+
+# A missing value whose reason another feature shows: the text replaces the part's "not measured" when that
+# feature is missing too (the user's decision of 3 Nov 2026, step 8c review: CKD-EPI needs sex, so a member whose sex
+# is not recorded can have a creatinine result and still no eGFR).
+missing_because:
+  lab_egfr_last: {feature: demo_male, text: "not computed (sex not recorded)"}
+
+# K5 fix 3: what a group says when none of its parts was measured (the factor then comes from the absence itself).
+when_none:
+  Home BP levels: "no home readings in the last 30 days"
+  Home BP monitoring: "no home readings on record"
+  Kiosk BP: "no kiosk BP reading"
+  Blood sugar: "no glucose test on record"
+  BMI and weight: "no BMI measured"

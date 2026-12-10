@@ -1,0 +1,157 @@
+# Diagnosis-text patterns for the cohort and label rules (design section 2.1), signed off
+# 14 Oct 2026 with D4 and D18, revised 16 Oct 2026 (the label-text PR after outside review 3) and 22 Oct 2026
+# (the negation-reach PR: the user's option B of 21 Oct).
+#
+# How a text is read (src/akosmd_risk/labels/lists.py, text_groups):
+# 1. Lower-case it, turn each run of spaces and tabs into one space, and close up dotted abbreviations
+#    ("H.T.N" -> "htn"); an abbreviation's final dot becomes a comma ("K.C.O. DM" -> "kco, dm"), since it
+#    may end the abbreviation or the sentence (judged review, 16 Oct 2026). A template answer followed by the
+#    next label gets a comma ("HTN: No DM: Yes" -> "htn: no, dm: yes").
+# 2. Split it into sentences at full stops (not decimal points) and semicolons, and each sentence into items at
+#    commas and new lines. A new line separates items like a comma, but no negation reaches across it: "K/C/O:\nHTN\nDM"
+#    is a known case of diabetes, and "DM: No\nHTN: Yes" and "No HTN\nT2DM" keep the second line.
+# 3. A sentence block (the diabetes and hypertension negations, and "HTN, secondary to ...") is matched on
+#    the whole sentence and its matched words are blanked out; the rest of each item is still read. A negation
+#    never crosses a comma, so "No DM, HTN" is hypertension and "No HTN, T2DM" is diabetes (option B, 21 Oct
+#    2026), and "K/C/O T2DM with no diabetic retinopathy" is still a known case of diabetes.
+# 4. An item block (family history, doubt, look-alikes, trailing negations such as "DM: No") blocks only its
+#    own item: "k/c/o T2DM, mother also diabetic" is still diabetes (decided 15 Oct 2026).
+# 5. A text belongs to a group when one of the group's patterns matches an item that none of the group's
+#    blocks blocks, or when a carry word reaches it (below).
+# 6. Carry: a known-case word carries forward across commas within its sentence, and stops at the first
+#    item this group blocks or whose words this group's own negation blanked out: "K/C/O HTN, DM" is a known
+#    case of diabetes; "K/C/O HTN, mother DM" is not; "K/C/O CAD, no HTN, DM" is (a hypertension negation does
+#    not stop the diabetes carry).
+# The gestational group has its own negations, checked per item, and not the general diabetes one ("h/o GDM,
+# no DM now" is still GDM history).
+# These are not the adapter's ICD inference rules (configs/adapter/dx_text_icd.csv), whose single
+# "do not code" rule would hide "Known case of DM II, no complications".
+# Every pattern is tested in tests/labels/test_texts.py on the texts listed in design 2.1.
+
+words:   # reused below as {dm}, {htn}, {gdm}, {steroid_dm}, {filler}, {affirm}, {other_disease} and {disease}
+  dm: '(\bt2\s?dm\b|\bdm\s*(ii|2|type\s*2)\b|\btype\s*(2|ii)\s*(dm|diabet\w*)|\bdiabet\w*|\bdm\b|\bniddm\b)'
+  htn: '(\bhtn\b|\bhypertensi\w*|\bbp uncontrolled\b|\bbp still raised\b|\bhigh blood pressure\b)'
+  gdm: '(\bgdm\b|\bgestational\s+(diabet\w*|dm|sugars?)\b)'   # a GDM phrase; never bare "gestational"
+  # steroid-induced diabetes needs a glucose word beside "steroid induced", with at most two of the listed
+  # modifiers between ("steroid induced high blood sugar"; judged review): "steroid induced glaucoma" is not diabetes
+  steroid_dm: '(\bsteroid[- ]induced\s+((high|raised|elevated|increased|uncontrolled|blood)\s+){0,2}(diabet\w*|dm|hyperglyc\w*|sugars?)\b|\b(diabet\w*|dm|hyperglyc\w*)\s*[(-]?\s*steroid[- ]induced\b)'
+  # A word that says a list item is a finding, not part of a negated list (restored 22 Oct 2026 for negated_list)
+  affirm: '(\b(k/c/o|kco|known|c/o|on|since|still|newly|diagnosed|detected|stage|uncontrolled|controlled|follow[- ]?up|f/u)\b|\bx\s*\d|\b\d+\s*(y|yrs?|years?|mths?|months?)\b|\b\d{2,3}\s*/\s*\d{2,3})'
+  # Other diseases that appear in negative past-history lists ("No DM, HTN, CAD"); used only to recognise a list
+  other_disease: '(\bcad\b|\bihd\b|\bcva\b|\bstroke\b|\bmi\b|\bheart disease\b|\btb\b|\bkoch\W?s\b|\bba\b|\basthma\b|\bcopd\b|\bckd\b|\bthyroid\b|\bhypothyroid\w*|\bhyperthyroid\w*|\bepilepsy\b|\bseizures?\b|\bdyslipid\w*|\bcancer\b|\bmalignancy\b|\bpcos\b|\bpcod\b)'
+  disease: '({dm}|{htn}|{other_disease})'
+  # One list item made of disease words only, joined by "/", "&", "or", "and" or "nor" ("HTN", "CAD or CVA")
+  disease_item: '{disease}([^\S\n]*(/|&|\bor\b|\band\b|\bnor\b)[^\S\n]*{disease})*'
+  # Words that end a negated list inside its first item ("No h/o any illness except DM", "No h/o HTN but DM")
+  list_stop: '({affirm}|\b(but|for|except|besides|however|only)\b|\bother[^\S\n]+than\b|\bapart[^\S\n]+from\b)'
+  # After a list item: the next item is not one that describes it ("DM, on Glycomet", "DM, FBS 180"), that is
+  # an item with an affirming word or a number and no disease word of its own
+  not_described: '(?![^\S\n]*,(?![^.;,\n]*{disease})[^.;,\n]*({affirm}|\d))'
+  filler: '[^\S\n]+(h/o|hx|history|past|previous|prior|of|known|k/c/o|kco|any|significant|evidence|a|case|for)\b'
+
+groups:
+  dm_known:          # known case of diabetes (D13)
+    - '(\bk/c/o\b|\bkco\b|\bknown\b)[^.;]*{dm}'
+    - '(?<!\bnot )\bon (oha|insulin)\b'      # but not "not on insulin"
+    - '{dm}[^.;]*\bfollow[- ]?up\b'
+    - '\bknown diabetic\b'
+  dm_mention:        # any mention of diabetes
+    - '{dm}'
+    - '(\b(uncontrolled|poorly controlled) sugars?\b|\bsugars? (uncontrolled|poorly controlled)\b)'
+  dm_type1:
+    - '\btype\s*(1|i)\s*(dm|diabet\w*)'
+    - '\bt1dm\b'
+    - '\biddm\b'
+    - '\bjuvenile diabet\w*'
+  dm_gestational:     # "gestational" needs a diabetes word in the same item: gestational hypertension is not GDM (F14, 15 Oct 2026)
+    - '\bgestational\b[^.;,]*\b(diabet\w*|dm)\b'
+    - '\bgestational\s+sugars?\b'
+    - '\bgdm\b'
+  dm_steroid:
+    - '{steroid_dm}'
+  pregnancy:
+    - '\bpregnan\w*'
+    - '\bpih\b'
+    - '\bantenatal\b'
+  htn_known:
+    - '{htn}'
+
+# A known-case word carries the group to a later item of its sentence that matches `to`, unless an item on
+# the way, or the target, is blocked (16 Oct 2026). The carry word's own item must not be blocked either.
+# Judged review, 16 Oct 2026: a carry word after a negation word in its item ("No known allergies",
+# "Not a known case of anything") or about a habit or allergy ("Known smoker", "Known drug allergy") carries
+# nothing, and a target that says the diabetes is new (`not_to`: "DM - newly detected", "new onset DM")
+# stays a mention, so D13 does not date a new case at joining.
+carry:
+  dm_known:
+    from: '^(?:(?!\b(no|not|non|nil|never|denies|without)\b).)*?(\bk/c/o\b|\bkco\b|\bknown\b(?!\s+(drug\s+)?(allerg\w*|smoker|alcoholic|tobacco|addict\w*)))'
+    to: '{dm}'
+    not_to: '\b(newly|new)\b'
+
+blocks:
+  family: '(\bf/h\w*|\bfhx?\b|\bfamily\b|\bmother\b|\bfather\b|\bparents?\b|\bbrother\b|\bsister\b)'
+  # A negation hides only the disease mention it reaches (the negation-reach PR, 22 Oct 2026; the user's option B
+  # of 21 Oct): after the negation word, any number of history words ({filler}: "No past history of DM"; they never
+  # cross a new line), then at most 15 more characters, never past a comma, a new line or the end of a sentence,
+  # and never past "but", "for", "k/c/o", "kco", "known" or the other disease unless the two are joined by "/",
+  # "&", "or", "and" or "nor" ("No HTN but DM" and "No HTN DM" are diabetic; "No HTN/DM" negates both). So "No HTN, T2DM" is
+  # diabetic and "No DM, HTN" is hypertensive, and "K/C/O T2DM with no diabetic retinopathy" stays a known case:
+  # the negated words are blanked out, and the rest of the item is still read. A negation word that ends its
+  # item ("DM: no, HTN: yes") negates nothing ahead of it.
+  negation_dm: '\b(no|not|non|nil|denies|without)\b(?!\s*,)({filler})*((?!\bbut\b|\bfor\b|\bk/c/o\b|\bkco\b|\bknown\b|{htn}(?!(\s+mellitus)?\s*(/|&|\bor\b|\band\b|\bnor\b)))[^.;,\n]){0,15}?{dm}'
+  # A negative past-history list negates every disease in it (the user's decision of 22 Oct 2026): a list after
+  # "No h/o", "No history of" ("any", "known", "past", "previous", "prior" or "significant" may come between),
+  # "No/Nil k/c/o", "Not a k/c/o" (or "known case of"), "Nil/Denies h/o", or "Nil" or "Denies" followed straight
+  # by a disease; or a "No" list of three or more items that are disease words only ("No DM, HTN, CAD", "No DM,
+  # HTN or CAD", "No DM, HTN, CAD etc"). It continues past a comma only from a first item that names a disease
+  # ("Not a known case of anything, DM" and "No h/o surgery, T2DM" keep the diabetes) and only into items made
+  # of disease words alone ({disease_item}), so "No h/o HTN, Dx: T2DM", "No h/o HTN, URTI, T2DM" and "No h/o
+  # HTN, DM (HbA1c 8.2)" keep the diabetes, as does "No h/o HTN, DM, on Glycomet": a disease item is not negated
+  # when the next item describes it ({not_described}). Inside the first item it stops at a {list_stop} word ("No
+  # history of HTN but DM since 5 yrs", "No h/o any illness except DM" keep the diabetes) and reads at most 60
+  # characters (review of #50: a long run of "No h/o" took seconds). A bare two-item "No DM, HTN" is not a list
+  # (option B, 21 Oct), and neither is "Nil else, DM" (no disease right after "Nil"). Known limit: "No h/o HTN,
+  # T2DM, insulin" negates the diabetes (a drug name alone is not an affirming word).
+  negated_list: '(\b(no|nil|denies|denied|without)\b([^\S\n]+(any|known|past|previous|prior|significant))*[^\S\n]+(h/o|hx|history[^\S\n]+of)\b|\b(no|not|nil)[^\S\n]+(a[^\S\n]+)?(k/c/o|kco|known[^\S\n]+case[^\S\n]+of)\b|\b(nil|denies|denied)\b(?=[^\S\n]+{disease}))(((?!{list_stop})[^.;,\n]){0,60}?{disease}((?!{list_stop})[^.;,\n]){0,60}(,[^\S\n]*{disease_item}[^\S\n]*(?=[.;,\n]|$){not_described})*|((?!{list_stop})[^.;,\n]){0,60})|\b(no|nil|denies|without)[^\S\n]+{disease}([^\S\n]*(,[^\S\n]*((or|and|nor)\b)?|/|&|\bor\b|\band\b|\bnor\b)[^\S\n]*{disease}){2,}([^\S\n]*,?[^\S\n]*\betc\b)?[^\S\n]*(?=[.;,\n]|$){not_described}'
+  negation_htn: '\b(no|not|non|nil|denies|without)\b(?!\s*,)({filler})*((?!\bbut\b|\bfor\b|\bk/c/o\b|\bkco\b|\bknown\b|{dm}(?!(\s+mellitus)?\s*(/|&|\bor\b|\band\b|\bnor\b)))[^.;,\n]){0,15}?{htn}'
+  # Trailing negations of a template (16 Oct 2026), only at the end of an item: "DM: No", "HTN - nil",
+  # "DM/HTN - nil", "h/o DM - no", "DM -ve", "DM screening negative". "DM no complications" stays diabetes.
+  # A bare trailing "-" is not a negation here (unlike GDM): "T2DM -" may be a cut-off note, and reading
+  # it as negated would let a known diabetic in.
+  negation_dm_after: '{dm}(\s*(/|&|\band\b|\bor\b)\s*{htn})?(\s+(screen\w*|test\w*))?\s*[:(-]?\s*(-\s*ve|negative|neg|absent|no|nil|none)\s*\)?\s*$'
+  negation_htn_after: '{htn}(\s*(/|&|\band\b|\bor\b)\s*{dm})?(\s+(screen\w*|test\w*))?\s*[:(-]?\s*(-\s*ve|negative|neg|absent|no|nil|none)\s*\)?\s*$'
+  # Negated GDM (15 Oct 2026), checked per item. Before: a negation word, then only filler words from this
+  # list (and at most one "X or"), then the GDM phrase: "No GDM", "Denies h/o gestational diabetes",
+  # "Not a case of GDM", "No PIH or GDM", "Non-GDM pregnancy". Any other word in between ("Not insulin
+  # requiring GDM", "No HTN and GDM") means it is not negated, the cautious side (GDM only excludes).
+  negation_gdm_before: '(\b(no|not|nil|never|denies|denied|neg|negative|without)\b(\s+(h/o|hx|history|of|known|k/c/o|a|case|any|previous|prior|past|evidence|for|significant))*(\s+[\w/]+\s+or)?\s+{gdm}|\bnon[- ]?gdm\b)'
+  # After: "GDM -ve", "GDM screening negative", "GDM (neg)" anywhere after; "GDM: No", "GDM - nil", "GDM: none",
+  # "GDM (-)", "GDM -" only at the end of the item, so "GDM no insulin required" stays GDM.
+  negation_gdm_after: '{gdm}(\s+(screen\w*|test\w*))?\s*[:(-]?\s*((-\s*ve|negative|neg|absent)\b|(no|nil|none|-)\s*\)?\s*$)'
+  doubt: '(\?|\br/o\b|\brule[sd]?\s*out\b|\bruled out\b|\bsuspect\w*|\bquery\b|\bprobable\b|\bpossible\b)'
+  lookalike_dm: '(\bpre-?diabet\w*|\binsipidus\b|{gdm}|\btype\s*(1|i)\s*(dm|diabet)|\bt1dm\b|{steroid_dm})'
+  # "secondary" is a look-alike only as "secondary hypertension / HTN" in the item, or through the sentence
+  # block below; "HTN with secondary polycythaemia" is hypertension (16 Oct 2026).
+  lookalike_htn: '(\bpulmonary\b|\bocular\b|\bintracranial\b|\bportal\b|\bwhite coat\b|\bpre[- ]?(hypertensi\w*|htn)\b|\bpregnan\w*|\bpih\b|\bgestational\b|\bsecondary\s+(hypertensi\w*|htn)\b|\brenovascular\b|\brenal hypertensi\w*|\brenal htn\b|\brenal parenchymal\b|\brenal artery stenosis\b)'
+  # "HTN, secondary to CKD", "HTN secondary to CKD", "HTN (secondary)", "Hypertension - likely secondary":
+  # matched per sentence, so it reaches across the comma (16 Oct 2026). "HTN, secondary causes ruled out" is
+  # essential hypertension, so a rule-out word after "secondary" in its item cancels the block (judged review).
+  secondary_htn: '{htn}[\s,:(?-]*((likely|probably|possibly)\s+)?secondary(?![^.;,\n]*(\bruled?\s*out\b|\br/o\b|\bexcluded\b|\bnegative\b|\bneg\b|\bnil\b|\babsent\b|-\s*ve\b|\bnot\s+found\b))(\s+(to|causes?|a?etiology)\b|\s*\)|\s*(,|$))'
+
+sentence_separators: '[;]|(?<!\d)\.|\.(?!\d)'   # a full stop or a semicolon, but not a decimal point ("on Amlo 2.5, DM")
+# A template answer followed straight by the next label ("HTN: No DM: Yes") gets a comma after it, so each answer
+# is its own item; "DM: No complications" has no label after it and is left alone, and a label never starts with
+# two disease words ("No HTN DM: 5 yrs" is a negated HTN, then the label "DM") (22 Oct 2026).
+template_answers: '(:\s*(yes|no|nil|none|absent|present|negative|positive|-\s*ve|\+\s*ve))(?=\s+(?!{dm}\s+{htn}|{htn}\s+{dm})[a-z][a-z0-9/ ]{0,20}:)'
+item_separators: '[,\n]'   # a new line separates items like a comma, but no negation crosses it
+abbreviation_dots: '\b(?:[a-z]\.)+[a-z]\b\.?'   # "d.m." -> "dm,", "h.t.n" -> "htn"; "7.5" and "Dr.Sharma" are left alone
+sentence_blocks: [negation_dm, negation_htn, negated_list, secondary_htn]
+
+group_blocks:
+  dm_known: [family, negation_dm, negated_list, negation_dm_after, doubt, lookalike_dm]
+  dm_mention: [family, negation_dm, negated_list, negation_dm_after, doubt, lookalike_dm]
+  dm_type1: [family, negation_dm, negated_list, negation_dm_after, doubt]
+  dm_gestational: [family, negation_gdm_before, negation_gdm_after, doubt]
+  dm_steroid: [family, negation_dm, negated_list, negation_dm_after, doubt]
+  pregnancy: [negation_dm]
+  htn_known: [family, negation_htn, negated_list, negation_htn_after, doubt, lookalike_htn, secondary_htn]

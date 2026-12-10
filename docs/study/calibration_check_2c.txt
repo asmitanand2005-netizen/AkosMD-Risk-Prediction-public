@@ -1,0 +1,48 @@
+40000 members; '*' = outside its range
+
+metric                                            range     seed 42      seed 1      seed 2      seed 3
+diabetes_at_join                            0.06 to 0.1     0.0562*     0.0569*     0.0558*     0.0563*
+prediabetes_at_join                        0.15 to 0.21     0.2009      0.2028      0.1996      0.2051 
+mean_glyc_no_diabetes                        5.1 to 5.6     5.3866      5.3855      5.3851      5.3881 
+hypertension_at_join                       0.15 to 0.25     0.1997      0.1947      0.1992      0.2005 
+incidence_all                               4.5 to 11.8    12.5220*    12.8018*    12.9127*    12.9238*
+incidence_normal                                 2 to 5     5.0013*     4.9801      4.5833      4.9282 
+incidence_prediabetes                          15 to 40    42.1374*    42.9342*    45.7647*    43.3016*
+ratio_prediabetes_vs_normal                                 8.4253      8.6211      9.9851      8.7865 
+share_cases_fpg_only                         0.3 to 0.6     0.7470*     0.7449*     0.7348*     0.7153*
+share_cases_confirmed_next_visit                            0.4233      0.4217      0.4413      0.4752 
+ratio_family_history                         1.6 to 2.6     1.6170      1.6311      1.7127      1.9190 
+ratio_bmi_28_plus_vs_below_23                1.8 to 3.5     1.8996      1.8176      1.9689      1.4391*
+ratio_age_40_plus_vs_below_30                1.4 to 2.8     2.2802      2.1199      2.0981      1.9555 
+prediabetes_reverted_after_4_years         0.08 to 0.25     0.3123*     0.3139*     0.3181*     0.3163*
+auroc_hba1c_next_visit                       0.8 to 0.9     0.9031*     0.9038*     0.9083*     0.9019*
+auroc_fpg_next_visit                                        0.8846      0.8954      0.8891      0.8881 
+next_visit_cases                                          398.0000    391.0000    436.0000    403.0000 
+auroc_hba1c_confirmed                       0.8 to 0.92     0.9255*     0.9393*     0.9188      0.9292*
+confirmed_cases                                           145.0000    140.0000    162.0000    162.0000 
+true_diabetes_at_join                                       0.0475      0.0479      0.0465      0.0476 
+true_incidence_all                                          6.5358      6.4687      6.8228      6.6840 
+measured_cases_per_true_onset                               1.9159      1.9790      1.8926      1.9336 
+true_auroc_hba1c_12m                                        0.9493      0.9542      0.9542      0.9541 
+true_ratio_family_history                                   2.2128      2.2780      2.3447      2.7202 
+true_ratio_bmi_28_plus_vs_below_23                          2.3889      2.2757      2.5695      1.9447 
+true_ratio_age_40_plus_vs_below_30                          1.9942      1.8164      2.0219      1.9497 
+diabetes_onset_before_20                                    0.0010      0.0013      0.0011      0.0010 
+glyc_rise_per_decade_normal                                 0.0405      0.0444      0.0450      0.0473 
+hypertension_men_vs_women                  1.05 to 1.35     1.2012      1.2256      1.2292      1.2134 
+true_hypertension_at_join                                   0.1762      0.1709      0.1756      0.1761 
+mean_sbp_at_join                                          120.6078    120.4546    120.6713    120.6243 
+mean_dbp_at_join                                           77.3525     77.2750     77.3899     77.3949 
+
+Misses (largest share of range width over the seeds; 0 = always inside):
+  target         diabetes_at_join                          0.0558 to    0.0569  range 0.06 to 0.1  below by up to 0.11 of the width
+  target         incidence_all                            12.5220 to   12.9238  range 4.5 to 11.8  above by up to 0.15 of the width
+  target         incidence_normal                          4.5833 to    5.0013  range 2 to 5  above by up to 0.00 of the width
+  target         incidence_prediabetes                    42.1374 to   45.7647  range 15 to 40  above by up to 0.23 of the width
+  predictability auroc_hba1c_next_visit                    0.9019 to    0.9083  range 0.8 to 0.9  above by up to 0.08 of the width
+  predictability auroc_hba1c_confirmed                     0.9188 to    0.9393  range 0.8 to 0.92  above by up to 0.16 of the width
+  rough          ratio_bmi_28_plus_vs_below_23             1.4391 to    1.9689  range 1.8 to 3.5  below by up to 0.21 of the width
+  rough          prediabetes_reverted_after_4_years        0.3123 to    0.3181  range 0.08 to 0.25  above by up to 0.40 of the width
+  rough          share_cases_fpg_only                      0.7153 to    0.7470  range 0.3 to 0.6  above by up to 0.49 of the width
+
+Inside on every seed: prediabetes_at_join, mean_glyc_no_diabetes, hypertension_at_join, ratio_family_history, ratio_age_40_plus_vs_below_30, hypertension_men_vs_women

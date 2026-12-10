@@ -1,0 +1,85 @@
+# Step 8c: the fixed text of the model cards (docs/design/phase8_explanations.md section 8, K9; guide 17.7 and
+# Appendix B). Every number in a card comes from code (scripts/make_model_cards.py); this file holds only the words
+# a person must write and review: intended use, out-of-scope uses, ethics, monitoring, regulatory status and the
+# change history. A sentence here never carries a result. The label rules' numbers are placeholders filled from
+# configs/labels.yaml and src/akosmd_risk/labels/hypertension.py ({name}); tests/cards checks no other number is
+# typed here (the home and kiosk BP thresholds, literals in the label code, are checked against that code).
+
+version: "1"
+owner: "Asmit Anand (ML lead and clinical lead, standing in; AkosMD corporate wellness)"
+
+shared:
+  out_of_scope:
+    - "Employment decisions of any kind (hiring, promotion, role changes, dismissal): the employer never sees a member's risk."
+    - "Insurance underwriting, premiums or claims."
+    - "Diagnosis: a high risk is a reason to test, not a diagnosis, and is never shown to the member as one."
+    - "Direct-to-member display (guide 17.5): version 1 is for clinicians and care managers only."
+    - "Members under {min_age_years} (the cohorts start at {min_age_years}), and pregnancy."
+    - "Any population other than AkosMD's corporate wellness members in India, without a new validation."
+    - "Real members at all, until it is validated on AkosMD's real data: version 1 was built and tested on synthetic data only."
+  ethics:
+    - "Employer and insurer boundary: risks and explanations are clinical data; corporate clients may receive only aggregated, de-identified programme figures, never a member's score."
+    - "No model reads the client, the city, the member ID or a name (the invariance check of step 7d); subgroup results by age, sex, client and city are in the card."
+    - "Sex is recorded as male, female or not recorded; members whose sex is not recorded are a group of their own in the subgroup tables and in the reference risk, and have no eGFR (CKD-EPI needs sex)."
+    - "Explanations describe the model, not the member's biology: every factor is worded as associated with a higher or lower predicted risk, never as a cause (guide 17.6)."
+    - "Consent basis: to be set by AkosMD's privacy and legal review before any real use; synthetic data needed none."
+  monitoring:
+    status: "Not deployed. Nothing is monitored yet and no retraining triggers are set: they would be agreed with AkosMD's clinical team before a pilot."
+    would_monitor:
+      - "Input drift: the share missing and the median of every model feature, monthly, against the development rows."
+      - "Score drift: the share flagged at the frozen operating threshold, monthly."
+      - "Calibration: observed over expected events, once the horizon has passed for each month's predictions."
+      - "Discrimination: AUROC on matured outcomes, by quarter, with its member-level interval."
+      - "Subgroups: the same measures by age band, sex, client and city."
+      - "Clinician feedback (agree, disagree, already known) on the explanation card."
+  regulatory: "A research prototype on synthetic data; not a medical device, not approved or certified for clinical use, and with no quality-management system. Before any clinical use it would need a regulatory classification under India's Medical Devices Rules 2017 (software as a medical device), with the CDSCO."
+  limitations:
+    - "Built and tested on synthetic data shaped like AkosMD's exports. Every result here describes the synthetic generator's world; none is evidence about real members."
+  not_done:
+    - "Risk tiers and suggested actions (guide 17.4): there are no agreed AkosMD care pathways yet, so there is a single operating threshold."
+    - "A low-confidence flag: the out-of-distribution detector is not built."
+    - "Testing the clinician display with 5 to 10 users, and capturing their feedback (guide 17.4)."
+    - "Validation on AkosMD's real data, and an external test on held-out clients (none for synthetic data)."
+
+tasks:
+  diabetes:
+    name: "t2dm_onset_{horizon_days}d"
+    title: "Type 2 diabetes onset within {horizon_days} days"
+    decision: "Whom to offer a repeat HbA1c or fasting glucose and a lifestyle programme referral, at the annual check-up."
+    users: "AkosMD clinicians in teleconsults and care managers in the care management dashboard."
+    target: "Type 2 diabetes onset by the label rules signed off on 14 Oct 2026 (docs/design/phase4_labels.md section 3, decisions D1 to D20), each a pair of events at most {pair_max_gap_days} days apart: two HbA1c results of {hba1c_diabetic_pct}% or more at least {rule1_min_gap_days} days apart, with no HbA1c below {hba1c_diabetic_pct}% between them; an HbA1c of {hba1c_diabetic_pct}% or more and a fasting glucose of {fpg_diabetic_mg_dl} mg/dL or more; a doctor's type 2 diabetes diagnosis with such a result or a diabetes medicine near it; or two dispensings of drugs used mainly for diabetes, the second at least {rule4_min_gap_days} days after the first. Home glucometer readings, strips and metformin alone never count."
+    index_date: "An annual check-up: a lab sampling day with at least {checkup_min_tests} distinct tests, at least one a glucose test and at least one not; the index time is the latest available time of that day's results. One per member per calendar year, chosen by a fixed lottery; aged {min_age_years} or over. Excluded at the index: members already diagnosed or treated, and a diabetic-range result in the last {diabetic_lookback_days} days."
+    readings:   # the user's sign-off of the Phase 7 check (DECISIONS.md, 24 Oct 2026)
+      - "The failed stress test with the latest lab results removed stands as a reported result: the model relies on recent HbA1c and fasting glucose results, and is weaker for a member whose latest results are missing."
+      - "The too-good flag on the test AUROC is explained by the comparison with the hidden truth (step 7d): on synthetic data the onset is driven by the glucose values the model reads."
+    mismatch_causes: {}   # the Phase 8 check: no mismatch
+    curve_artefacts: [lab_hba1c_last, lab_fpg_last]   # must be exactly the dependence plots above the flag share
+    limitations:
+      - "Read alone, the HbA1c and fasting glucose curves fall before they rise (Explanations): accepted by the user on 3 Nov 2026 as a fitting artefact for version 1, since the event rate rises steadily with both values and there are almost no events at the low end to anchor the curve. The Blood sugar family as a whole points the expected way."
+      - "A missing fasting glucose or HbA1c raises the predicted risk (the missing bins of the tables in Explanations): the synthetic data's reasons for a missing test may not carry over to real data, so this effect may not transfer (the user's decision of 3 Nov 2026)."
+      - "Pregnancy is not excluded: no canonical table records it (phase4_labels.md, section 3.2, a known gap)."
+      - "Some members whose true onset came before the index but whose check-up read below the diabetic range are labelled as new onsets; no rule on recorded data can remove them (D13(b), label noise)."
+      - "Rule 3 (a doctor's diagnosis with one result or medicine near it) is the weakest label rule: its result may be the same one the doctor reacted to (phase4_labels.md, section 3.3)."
+  hypertension:
+    name: "bp_control_loss_{horizon_days}d"
+    title: "Loss of BP control within {horizon_days} days"
+    decision: "Which treated hypertensive members a care manager calls first, to review their BP readings and medicine refills."
+    users: "AkosMD care managers, and clinicians in teleconsults."
+    target: "Loss of BP control by the label rules signed off on 14 Oct 2026 (docs/design/phase4_labels.md section 4): within (T, T + {horizon_days} days], a {home_window_days}-day window with at least {home_min_sessions} home BP sessions (device readings; manual entries left out) whose mean systolic is 135 or more or mean diastolic 85 or more, or two kiosk readings with systolic 140 or more or diastolic 90 or more, at least {kiosk_gap_days} days apart."
+    index_date: "A kiosk BP reading of a member with diagnosed hypertension, a BP medicine dispensed in the last {treated_days} days, and BP controlled at that time (that reading and the {control_days}-day kiosk mean below 140/90, and the outcome rule not met in those {control_days} days); the index time is the reading's sync time. One per member per calendar half-year, chosen by a fixed lottery; aged {min_age_years} or over."
+    readings:   # the user's sign-off of the Phase 7 check (DECISIONS.md, 24 Oct 2026)
+      - "The failed stress test with BP noise stands as a reported result: the model leans on the BP values, so readings from an uncalibrated cuff would weaken it."
+      - "The sensitivity gap for home BP users is read as mostly a data gap, with a part from the label: members without home readings give the model and the label less to see."
+      - "The sensitivity gap by age is read as a base-rate effect: older members lose control more often, so more of them are above the threshold. Both gaps are reported, with no per-group thresholds on this data."
+    curve_artefacts: []
+    limitations:
+      - "Version 1 does not check that home readings come from a validated cuff, and cannot separate members who share a cuff (phase4_labels.md, section 4.3)."
+    mismatch_causes:      # the Phase 8 check's mismatches, causes signed off by the user (DECISIONS.md, 3 Nov 2026)
+      BP refills: "A selection effect: the cohort holds only members controlled at the index date, so a member who stopped refilling and is still controlled has milder disease; the hidden truth shows the same direction, and the label is not the cause."
+      lab_hba1c_last: "Noise after age: the generator gives HbA1c no path to BP control, and within age bands it has no link with a true loss of control."
+      lab_egfr_last: "No clear link with a loss of control after adjusting for age, sex, BMI, the diabetes flags and the kiosk BP means, in the truth or the label; part of the model's small effect may come from what the label sees."
+
+change_history:
+  - ["1", "23 Oct 2026", "Frozen (step 7b); test set opened once (step 7c); Phase 7 check (step 7d)."]
+  - ["1", "2 Nov 2026", "The same version rebuilt on the laptop with the same settings and committed (configs/frozen_rebuild_8.yaml); no setting changed."]
+  - ["1", "3 Nov 2026", "Explanations, reason texts and the Phase 8 check (step 8b); this model card (step 8c)."]

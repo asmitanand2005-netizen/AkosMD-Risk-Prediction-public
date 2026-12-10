@@ -1,0 +1,202 @@
+# Synthetic AkosMD-shaped data. Same seed and config give identical output.
+# Every value is explained, with its source, in docs/design/phase2_disease_model.md.
+seed: 42
+n_members: 20000          # awaiting confirmation of 100,000 (design section 12)
+start: 2022-01-01
+end: 2026-09-30
+
+# Pseudonymous employer codes (guide 4.5); weight = share of members.
+corporate_clients:
+  - {code: CL01, sector: it_services, weight: 0.30}
+  - {code: CL02, sector: it_services, weight: 0.15}
+  - {code: CL03, sector: banking, weight: 0.15}
+  - {code: CL04, sector: pharma, weight: 0.12}
+  - {code: CL05, sector: retail, weight: 0.14}
+  - {code: CL06, sector: logistics, weight: 0.14}
+cities: {Bengaluru: 0.35, Mumbai: 0.20, Pune: 0.12, Hyderabad: 0.12, Chennai: 0.10, Delhi NCR: 0.11}
+
+# Step 2b: who the members are (design section 4)
+population:
+  share_women: 0.35
+  age_min: 21               # age at joining = age_min + Gamma(age_gamma_shape, age_gamma_scale), capped at age_max
+  age_gamma_shape: 2.5
+  age_gamma_scale: 4.0
+  age_max: 60
+  height_cm: {M: [165.0, 7.0], F: [152.5, 6.0]}     # mean, SD
+  bmi_mean: 24.0
+  bmi_sd: 4.0
+  bmi_min: 13.0             # floor and ceiling for the draw (values outside are redrawn); 13 keeps the mean at 24 (assumption)
+  bmi_max: 50.0
+  bmi_slope_mean: 0.25      # kg/m2 per year, each member's own change after joining
+  bmi_slope_sd: 0.35
+  bmi_backward_gain_per_year: 0.2   # average yearly BMI rise used before joining, back to age 20 (assumption)
+  fam_hx_diabetes: 0.30
+  fam_hx_hypertension: 0.35
+  join_early_share: 0.70    # join within join_early_days of start; the rest up to join_late_days
+  join_early_days: 60
+  join_late_days: 730
+  leave_rate_per_year: 0.15
+
+# Step 2c: the body (design sections 5 and 6.1). Values marked "calibrated" are
+# tuned by scripts/calibrate_body.py to hit the design's section 10 targets.
+body:
+  glycaemia:                  # on the HbA1c scale, %
+    start_mean: 5.325  # personal level at age 18 (calibrated)
+    start_sd: 0.3906  # spread of that level between people (calibrated)
+    start_max: 5.9            # no one starts above this at 18 (redrawn): avoids teenage diabetes (assumption)
+    start_min: 4.2            # nor below this: HbA1c under 4.2% is very rare (assumption)
+    drift_per_year: 0.008     # slow rise with age for everyone; INDIAB-12 about 0.08 per decade
+    decline_rate: 0.005875  # yearly chance a decline starts, before risk factors (calibrated, then set by hand with the two below)
+    personal_sd: 0.5          # spread of that chance between people, on the log scale (assumption)
+    decline_speed_mean: 0.3125  # trend rise per year during a decline, % (calibrated; Whitehall II pattern)
+    decline_speed_sd: 0.5406  # spread of decline speed, on the log scale (calibrated)
+    decline_stop_rate: 0.2875  # yearly chance a running decline stops for good (calibrated)
+    fam_hx_effect: 1.109  # decline chance multiplied by exp(this) with family history (calibrated)
+    bmi_effect_per_5: 0.5     # multiplied by exp(this) per 5 kg/m2 above 23 (set by hand so BMI raises true risk realistically)
+    male_effect: 0.1          # multiplied by exp(this) for men (assumption)
+    age_effect_per_decade: 0.34  # multiplied by exp(this) per decade above 30: x 1.4 per decade, the design assumption (set by hand)
+    fluct_sd: 0.05  # size of the slow wander around the trend (calibrated)
+    fluct_years: 1.5          # how long a wander lasts before being pulled back (assumption)
+    short_sd: 0.1  # size of the fast month-to-month wander (calibrated)
+    short_years: 0.33         # the fast wander is pulled back over about 4 months (assumption)
+    cap: 14.0                 # untreated ceiling (design 5.2)
+    prediabetes_level: 5.7
+    onset_level: 6.5          # diabetes when the 3-month average HbA1c reaches this...
+    fpg_onset: 126.0          # ...or the 3-month average fasting glucose reaches this (mg/dL)
+    fpg_anchor_glycaemia: 6.4 # FPG = fpg_anchor + fpg_slope x (HbA1c - this) + personal offset (design 5.3)
+    fpg_anchor: 126.0         # CURES: HbA1c 6.4% best matches FPG 126 (Mohan 2010)
+    fpg_slope: 28.7           # mg/dL per HbA1c point (ADAG; assumption for fasting glucose)
+    fpg_offset_sd: 4.453  # personal fasting-glucose offset (calibrated)
+    fpg_floor: 65.0           # true fasting glucose never below this in healthy adults (assumption)
+  blood_pressure:             # mmHg
+    start_mean: 109.5  # systolic at age 18 for a woman, BMI 23, no family history (calibrated)
+    personal_level_sd: 8.0    # spread of personal level (assumption)
+    male_effect: 1.875  # (calibrated so men have about 1.2 times the hypertension of women, as in INDIAB)
+    fam_hx_effect: 4.0        # (assumption)
+    bmi_effect: 1.0           # per kg/m2 above 23 (assumption)
+    yearly_rise_mean: 0.5812  # systolic rise per year of age (calibrated)
+    yearly_rise_sd: 0.3       # (assumption)
+    fluct_sd: 5.0             # slow wander (assumption)
+    fluct_years: 1.0          # (assumption)
+    dbp_ratio: 0.6            # diastolic = ratio x systolic + personal offset
+    dbp_offset_mean: 5.0
+    dbp_offset_sd: 5.0
+    min_pulse_pressure: 25.0  # diastolic is always at least this far below systolic (assumption)
+    dbp_floor: 40.0           # true diastolic never below this (assumption)
+    onset_sbp: 140.0
+    onset_dbp: 90.0
+
+# How much one test varies around the true value (biological day-to-day
+# variation plus lab error).
+measurement:
+  # The realism metrics imitate the cited cohorts, which used one central lab:
+  study:
+    hba1c_cv: 0.02          # biological 1.2 to 1.7% (EFLM; Gough 2023) plus within-lab under 1.5% (NGSP goal)
+    fpg_cv: 0.057           # measured test-retest CV in one lab (Selvin 2007, NHANES)
+    bp_sd: 5.5              # mmHg, mean of two cuff readings at one visit (Muntner 2011's 7.7 / sqrt(2); approximate)
+  # AkosMD's own results come from several partner labs (step 2d, design 7a):
+  care:
+    hba1c_cv: 0.034         # biological plus lab-to-lab (CAP 2024 survey 2.6 to 3.0% across labs)
+    fpg_cv: 0.06            # Selvin 2007 test-retest 5.7% plus a little lab-to-lab variation
+    other_lab_cv: 0.06      # creatinine and cholesterol (assumption)
+    lab_offset_hba1c: 0.01  # each partner lab has a fixed offset up to plus or minus this share (assumption)
+    lab_offset_glucose: 0.02
+    kiosk_sd: [7.0, 5.0]    # systolic, diastolic noise of one kiosk reading, mmHg (approximate, Muntner 2011)
+    bp_noise_correlation: 0.6  # systolic and diastolic reading errors move together (assumption)
+    kiosk_white_coat: 2.0   # kiosk readings run this much above true BP (assumption)
+    home_sd: [7.0, 5.0]     # one home cuff reading (assumption)
+    home_offset: [3.0, 7.0] # home readings run lower than clinic: morning, evening (Miao 2022, Asia)
+    weight_sd: 0.8          # kg
+    height_sd: 1.0          # cm
+
+# Step 2d: the care layer (design section 7a). Probabilities per event unless stated.
+care:
+  lab_partners: [LabPartner-A, LabPartner-B, LabPartner-C]
+  checkup_attendance: 0.70
+  checkup_first_days: [20, 300]
+  checkup_jitter_days: 30
+  panel: {hba1c: 0.92, fpg: 0.95, creatinine: 0.70, total_chol: 0.80}
+  report_delay_hours: [20, 96]
+  extra_kiosk_per_year: 1.5
+  htn_followup_kiosk_months: 3
+  acute_consults_per_year: 1.2
+  acute_otc_order: 0.7
+  acute_steroid_order: 0.2          # assumption: a short steroid course after allergic rhinitis or back pain (F12)
+  # diabetes
+  known_dm_at_join: 0.65            # diagnosed before joining, if diabetic at joining
+  abnormal_followup: 0.72           # a diabetic check-up result leads to a teleconsult
+  followup_days: [2, 40]
+  repeat_test_days: [14, 42]
+  start_metformin: 0.85
+  prediabetes_repeat: 0.30
+  prediabetes_repeat_days: [90, 180]
+  symptom_glycaemia: 9.0
+  symptom_consult_per_month: 0.10
+  intensify_dm_hba1c: 7.5
+  intensify_dm: 0.5
+  pcos_metformin: 0.05              # women with prediabetes at a check-up
+  pcos_max_age: 40
+  pcos_metformin_effect: 0.2        # HbA1c points: metformin lowers HbA1c far less without diabetes (assumption)
+  strips_share: 0.30                # diagnosed members who order glucometer strips every 3 months
+  # hypertension
+  htn_aware_at_join: 0.369          # NFHS-5
+  htn_treated_if_aware: 0.447       # NFHS-5
+  htn_dx_after_flags: 0.6
+  htn_dx_days: [2, 30]              # raised readings to a teleconsult
+  htn_confirm_days: [7, 30]         # teleconsult to the confirmation visit (two kiosk readings)
+  start_bp_drug: 0.8
+  intensify_bp_sbp: 145
+  intensify_bp: 0.5
+  bp_reoffer: 0.3                   # diagnosed but untreated: a raised reading leads to treatment (assumption)
+  htn_flag_days: 180                # a raised reading counts towards a work-up for this long (assumption)
+  rpm_enrol: 0.5                    # diagnosed members given a cuff for remote monitoring
+  own_cuff: 0.10                    # everyone else
+  home_readings_per_week: 3.0       # mean engagement (Gamma, shape 2)
+  lapse_engagement: 0.3             # engagement multiplier while lapsed
+  # medicine-taking
+  adherence_beta: [2.0, 2.0]        # mean 0.50: Indian pooled adherence about 52% (Sandeep 2025); assumption
+  lapse_end_per_month: 0.3
+  epharmacy_share_beta: [3.0, 2.0]
+  delivery_hours: [6, 72]
+  bp_drug_effect: 9.1               # mmHg, Law 2003
+  bp_effect_per_10_above_150: 1.0
+  dm_drug_effects: [1.12, 1.62]     # HbA1c points: metformin, second drug (Hirst 2012, 2013)
+  bp_ramp_months: 1
+  min_treated_sbp: 100              # doctors reduce treatment rather than let true systolic fall below this (assumption)
+  dm_ramp_months: 3
+  statin_age: 40
+  statin_share: 0.10
+  note_close_quick: 0.85            # notes closed within 15 minutes to 4 hours; otherwise 1 to 5 days
+
+
+# Step 2e: how the raw files are written, and the mess in them (design section 7b).
+# Rates are shares of rows (or of members or devices where named) and are
+# assumptions unless the design gives a source.
+export:
+  fam_hx_blank: 0.08                # family history left blank
+  gender_not_recorded: 0.005        # gender blank, "Other", "Not specified" or "Prefer not to say" (assumption; ask AkosMD for the real rate)
+  city_variant: 0.10                # city spelt another way (Bangalore, Gurugram, ...)
+  test_account_share: 0.001         # test and demo accounts, at least one (guide 11.6)
+  lab_name_variant: 0.10            # test name other than the lab's usual one
+  lab_flag_suffix: 0.5              # results outside the reference range printed with " H" or " L"
+  fpg_in_mmol: 0.05                 # fasting glucose in mmol/L, unit stated
+  fpg_mislabelled: {partner: LabPartner-C, from: 2024-03-01, to: 2024-05-01}   # mmol/L values labelled mg/dL (guide 11.6)
+  hba1c_ifcc: 0.03                  # HbA1c in mmol/mol (guide 6.1)
+  specimen_rejected: 0.003          # "Hemolysed", "QNS", "Clotted" (guide 6.4)
+  lab_duplicate: 0.02               # same row sent twice (guide 6.7)
+  lab_amended: 0.005                # wrong value released, corrected later (guide 6.7)
+  amend_delay_days: [1, 10]
+  kiosks_per_site: [1, 3]           # kiosks per employer and city
+  kiosk_usual: 0.85                 # readings at the member's usual kiosk
+  cuff_error: 0.01                  # 0/0, swapped, or systolic 280 to 320
+  height_blank: 0.20
+  weight_blank: 0.02
+  home_manual_owner: 0.10           # cuff owners who type readings in (guide 9.2)
+  manual_swap: 0.03                 # manual readings with systolic and diastolic swapped
+  home_duplicate: 0.01              # repeated sync (guide 9.3)
+  clock_reset_device: 0.03          # devices whose clock resets once (guide 11.6)
+  clock_reset_days: [3, 20]
+  icd_missing: 0.25                 # teleconsult notes without an ICD code
+  icd_no_dot: 0.10                  # E119 for E11.9, among notes with a code
+  order_cancelled: 0.03             # extra cancelled order lines
+  cancel_days_before: [1, 3]

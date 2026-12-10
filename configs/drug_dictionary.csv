@@ -1,0 +1,37 @@
+brand_key,brand,product_type,molecule,atc,strength_mg
+GLYCOMET 500,Glycomet 500,drug,metformin,A10BA02,500
+GLYCOMET 1000,Glycomet 1000,drug,metformin,A10BA02,1000
+GLYCIPHAGE 500,Glyciphage 500,drug,metformin,A10BA02,500
+OBIMET 500,Obimet 500,drug,metformin,A10BA02,500
+GLYCOMET-GP 1,Glycomet-GP 1,drug,metformin,A10BA02,500
+GLYCOMET-GP 1,Glycomet-GP 1,drug,glimepiride,A10BB12,1
+AMARYL 1,Amaryl 1,drug,glimepiride,A10BB12,1
+GLIMESTAR 2,Glimestar 2,drug,glimepiride,A10BB12,2
+JANUVIA 100,Januvia 100,drug,sitagliptin,A10BH01,100
+ISTAVEL 100,Istavel 100,drug,sitagliptin,A10BH01,100
+TELMA 40,Telma 40,drug,telmisartan,C09CA07,40
+TELMIKIND 40,Telmikind 40,drug,telmisartan,C09CA07,40
+TAZLOC 40,Tazloc 40,drug,telmisartan,C09CA07,40
+TELMA-AM 40,Telma-AM 40,drug,telmisartan,C09CA07,40
+TELMA-AM 40,Telma-AM 40,drug,amlodipine,C08CA01,5
+AMLONG 5,Amlong 5,drug,amlodipine,C08CA01,5
+AMLOKIND 5,Amlokind 5,drug,amlodipine,C08CA01,5
+STAMLO 5,Stamlo 5,drug,amlodipine,C08CA01,5
+LOSAR 50,Losar 50,drug,losartan,C09CA01,50
+REPACE 50,Repace 50,drug,losartan,C09CA01,50
+AQUAZIDE 12.5,Aquazide 12.5,drug,hydrochlorothiazide,C03AA03,12.5
+MET XL 50,Met XL 50,drug,metoprolol,C07AB02,50
+CARDACE 5,Cardace 5,drug,ramipril,C09AA05,5
+ATORVA 10,Atorva 10,drug,atorvastatin,C10AA05,10
+STORVAS 10,Storvas 10,drug,atorvastatin,C10AA05,10
+WYSOLONE 10,Wysolone 10,drug,prednisolone,H02AB06,10
+OMNACORTIL 10,Omnacortil 10,drug,prednisolone,H02AB06,10
+DEXONA 0.5,Dexona 0.5,drug,dexamethasone,H02AB02,0.5
+OLEANZ 5,Oleanz 5,drug,olanzapine,N05AH03,5
+BRUFEN 400,Brufen 400,drug,ibuprofen,M01AE01,400
+DOLO 650,Dolo 650,drug,paracetamol,N02BE01,650
+PAN 40,Pan 40,drug,pantoprazole,A02BC02,40
+AZITHRAL 500,Azithral 500,drug,azithromycin,J01FA10,500
+ALLEGRA 120,Allegra 120,drug,fexofenadine,R06AX26,120
+SHELCAL 500,Shelcal 500,supplement,calcium carbonate+vitamin d3,A12AX,500
+ACCU-CHEK ACTIVE STRIPS 50,Accu-Chek Active Strips 50,diabetes_supply,,,

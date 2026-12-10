@@ -1,0 +1,10 @@
+[project]
+name = "akosmd-risk"
+version = "0.1.0"
+description = "AkosMD disease risk prediction (T2DM onset, uncontrolled hypertension)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = ["locked_env: needs the environment installed from requirements-lock.txt"]

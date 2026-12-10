@@ -1,0 +1,62 @@
+# Phase 6 model settings (docs/design/phase6_models.md, decisions G5 to G7 accepted by the user on 22 Oct 2026).
+
+folds:                    # G5: cross-validation inside development, grouped by member and stratified by label
+  n_folds: 5
+  seed: 42
+
+baselines:                # G6: rule baselines (step 6b; design section 3)
+  hypertension_high_normal: {sbp: 130, dbp: 85}   # index reading at or above either (high-normal BP)
+  idrs_age_points:        # Indian Diabetes Risk Score (Mohan 2005): age bands; waist and physical activity
+    - {below: 35, points: 0}    # are not recorded by AkosMD, so this is a partial IDRS
+    - {below: 50, points: 20}
+    - {below: 999, points: 30}
+  idrs_family_history_points: 10   # IDRS: one parent 10, both 20; AkosMD records only yes or no, so yes is 10
+
+checks:                   # shared by steps 6c and 6d (src/akosmd_risk/models/checks.py)
+  shuffle_seed: 7         # the shuffle test (guide 12.5): seeds 7, 8, ... one per repeat, each scored against
+  shuffle_repeats: 20     # its shuffled labels; it fails when the mean is above 0.5 by 3 standard errors
+  too_good:               # guide 12.5 items 1 and 7: a flag in the report, reviewed formally in step 7d
+    model_auroc: 0.92     # a validation AUROC above this
+    single_feature_auroc: 0.85   # one feature alone above this needs a clinical explanation
+
+logistic:                 # step 6c (design section 4; guide 14.2)
+  n_knots: 4              # cubic spline with 4 knots at training-fold quantiles
+  spline_min_distinct: 10 # fewer distinct values in the training fold: one linear term instead of a spline
+  clip_quantiles: [0.01, 0.99]   # spline columns clipped at the training fold's 1st and 99th percentiles (C5)
+  max_iter: 5000
+  C_grid: [0.001, 0.003, 0.01, 0.03, 0.1, 1.0]   # L2 strength (smaller C, stronger penalty), chosen by the folds
+  core:                   # the smaller candidate set (design 4): a few clinically central features per task;
+                          # each enters with its _missing indicator. Chosen against the full set by the folds.
+    diabetes: [lab_hba1c_last, lab_hba1c_slope_year, lab_fpg_last, lab_fpg_slope_year, lab_prediabetic_last,
+               kiosk_bmi_last, demo_age, demo_male, demo_fam_hx_diabetes, dx_prediabetes]
+    hypertension: [kiosk_sbp_index, kiosk_dbp_index, kiosk_sbp_mean_90, kiosk_sbp_slope_year, kiosk_sbp_sd_365,
+                   home_sbp_mean_30, home_share_high_30, rx_bp_classes_180, rx_bp_days_since_last,
+                   rx_bp_new_start_180, kiosk_bmi_last, demo_age, dx_diabetes]
+
+lightgbm:                 # step 6d (docs/design/phase6d_lightgbm.md H1 to H5; guide 14.3)
+  params:                 # the guide's 14.3 values; num_leaves and min_child_samples come from the grid
+    objective: binary
+    learning_rate: 0.03
+    feature_fraction: 0.7
+    bagging_fraction: 0.8
+    bagging_freq: 1
+    lambda_l1: 0.1
+    lambda_l2: 1.0
+    verbose: -1
+    seed: 42
+    deterministic: true   # H5: with the forced row-wise histograms and the fixed threads, a rerun is identical
+    force_row_wise: true
+    num_threads: 4
+  grid:                   # H3
+    num_leaves: [7, 15, 31]
+    min_child_samples: [100, 400]
+  max_rounds: 5000        # H2: early stopping on the inner fold's log loss
+  patience: 200
+  refit_factor: 1.1       # H2: refitted on the four training folds with the best rounds times this (guide 14.3)
+  monotone:               # H4: risk may not fall as these rise, all else equal
+    diabetes: [lab_hba1c_last, lab_hba1c_max, lab_fpg_last, lab_fpg_max, kiosk_bmi_last, demo_age]
+    hypertension: [kiosk_sbp_index, kiosk_dbp_index, kiosk_sbp_mean_90, kiosk_dbp_mean_90]
+  margin:                 # H1: LightGBM replaces logistic regression only with both
+    auroc: 0.01           # mean out-of-fold AUROC gain over step 6c's chosen model
+    folds_won: 4          # of the 5 folds
+    stricter_auroc: 0.02  # H1's stricter option, reported beside the rule (not used to decide)

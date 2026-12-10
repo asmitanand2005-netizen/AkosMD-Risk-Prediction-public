@@ -1,0 +1,34 @@
+seed 42, 8000 members (care took 47s)
+  diagnosed_share_of_diabetes_at_join                0.597  ok
+  controlled_among_treated_htn                       0.597  accepted near-miss (0.44, 0.56)
+  treated_htn_members                             1140.000
+  controlled_among_treated_htn_taking_that_month      0.838
+  true_uncontrolled_share_of_treated_months          0.338
+  share_of_treated_months_taking                     0.514
+  new_htn_diagnoses_per_1000_members                90.625
+  new_dm_diagnoses_per_1000_members                 24.000
+  rows in labs                                       63821
+  rows in kiosk                                      71381
+  rows in home_bp                                   493111
+  rows in consults                                   35623
+  rows in pharmacy                                   50652
+  rows in lapses                                      6506
+  consults by reason: acute 30159, htn_followup 1541, htn_not_confirmed 782, htn_diagnosis 725, htn_intensify 542, htn_known 500, dm_followup 382, htn_treatment_start 320, dm_known 213, dm_diagnosis 192, dm_not_confirmed 179, pcos_metformin 49, dm_intensify 39
+
+seed 2, 8000 members (care took 49s)
+  diagnosed_share_of_diabetes_at_join                0.689  ok
+  controlled_among_treated_htn                       0.604  accepted near-miss (0.44, 0.56)
+  treated_htn_members                             1193.000
+  controlled_among_treated_htn_taking_that_month      0.826
+  true_uncontrolled_share_of_treated_months          0.347
+  share_of_treated_months_taking                     0.513
+  new_htn_diagnoses_per_1000_members                94.375
+  new_dm_diagnoses_per_1000_members                 23.750
+  rows in labs                                       64990
+  rows in kiosk                                      73318
+  rows in home_bp                                   540841
+  rows in consults                                   36470
+  rows in pharmacy                                   53613
+  rows in lapses                                      6994
+  consults by reason: acute 30528, htn_followup 1699, htn_not_confirmed 912, htn_diagnosis 755, htn_intensify 607, htn_known 505, htn_treatment_start 379, dm_followup 364, dm_known 254, dm_diagnosis 190, dm_not_confirmed 162, pcos_metformin 61, dm_intensify 54
+

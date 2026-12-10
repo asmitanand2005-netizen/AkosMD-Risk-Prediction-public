@@ -1,0 +1,689 @@
+# The feature catalogue (docs/design/phase5_features.md section 8; guide 13.2). Signed off with step 5a
+# on 15 Oct 2026. Each feature is defined here once; its calculation is registered under the same name
+# in src/akosmd_risk/features/ (steps 5c to 5f add the entries).
+#
+# Fields: name, tasks (diabetes, hypertension), family, source (canonical table), concept (LOINC, drug
+# class names, code lists or text groups, or the vital measure; omitted when a feature reads several
+# measures, as kiosk_bmi_last, kiosk_visits_n and kiosk_days_since_prev do), aggregation, window_days (closed window [T - W, T] by
+# event_time; omitted for "all visible rows"), min_points, min_span_days, never_missing (counts, which are
+# 0 when nothing happened, 0 or 1 flags and age: no _missing indicator), thresholds (cut-offs, hour windows,
+# day counts and visit grouping minutes a feature needs that configs/labels.yaml does not hold), unit, clinical_rationale, leakage_notes,
+# reviewed_by.
+
+catalogue_version: 1
+features:
+  - name: lab_hba1c_last
+    tasks: [diabetes, hypertension]
+    family: labs
+    source: lab_results
+    concept: "4548-4"
+    aggregation: last
+    window_days: 730
+    unit: '%'
+    clinical_rationale: Strongest single predictor of diabetes (guide 13.2); a comorbidity for hypertension.
+    leakage_notes: Samples visible at T only, at their version visible at T (design rules 1 and 3); window by event_time. For hypertension the same-day check-up results are not yet released at T (labels design 4.2).
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: lab_hba1c_slope_year
+    tasks: [diabetes]
+    family: labs
+    source: lab_results
+    concept: "4548-4"
+    aggregation: slope_per_year
+    window_days: 730
+    min_points: 2
+    min_span_days: 180
+    unit: '% per year'
+    clinical_rationale: Progression towards diabetes (guide 13.2).
+    leakage_notes: Samples visible at T only, at their version visible at T (design rules 1 and 3); window by event_time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: lab_hba1c_max
+    tasks: [diabetes]
+    family: labs
+    source: lab_results
+    concept: "4548-4"
+    aggregation: max
+    window_days: 730
+    unit: '%'
+    clinical_rationale: The highest recent value.
+    leakage_notes: Samples visible at T only, at their version visible at T (design rules 1 and 3); window by event_time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: lab_fpg_last
+    tasks: [diabetes]
+    family: labs
+    source: lab_results
+    concept: "1558-6"
+    aggregation: last
+    window_days: 730
+    unit: mg/dL
+    clinical_rationale: Fasting glucose, the second diagnostic test (guide 3.4).
+    leakage_notes: Samples visible at T only, at their version visible at T (design rules 1 and 3); window by event_time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: lab_fpg_slope_year
+    tasks: [diabetes]
+    family: labs
+    source: lab_results
+    concept: "1558-6"
+    aggregation: slope_per_year
+    window_days: 730
+    min_points: 2
+    min_span_days: 180
+    unit: mg/dL per year
+    clinical_rationale: Progression (guide 13.2).
+    leakage_notes: Samples visible at T only, at their version visible at T (design rules 1 and 3); window by event_time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: lab_fpg_max
+    tasks: [diabetes]
+    family: labs
+    source: lab_results
+    concept: "1558-6"
+    aggregation: max
+    window_days: 730
+    unit: mg/dL
+    clinical_rationale: The highest recent value.
+    leakage_notes: Samples visible at T only, at their version visible at T (design rules 1 and 3); window by event_time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: lab_fpg_sd
+    tasks: [diabetes]
+    family: labs
+    source: lab_results
+    concept: "1558-6"
+    aggregation: sd
+    window_days: 730
+    min_points: 3
+    min_span_days: 180
+    unit: mg/dL
+    clinical_rationale: Glycaemic variability (guide 13.1).
+    leakage_notes: Samples visible at T only, at their version visible at T (design rules 1 and 3); window by event_time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: lab_prediabetic_last
+    tasks: [diabetes]
+    family: labs
+    source: lab_results
+    concept: ["4548-4", "1558-6"]
+    aggregation: flag on the last glucose sampling day
+    window_days: 730
+    thresholds: {hba1c: 5.7, fpg: 100}
+    unit: 0 or 1
+    clinical_rationale: The ADA prediabetic range, the highest-risk group (inputs item 3b). Upper bounds are D3's diabetic thresholds in configs/labels.yaml.
+    leakage_notes: Samples visible at T only, at their version visible at T (design rules 1 and 3); window by event_time. The day is the Indian calendar day of collection.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: lab_diabetic_ever
+    tasks: [diabetes]
+    family: labs
+    source: lab_results
+    concept: ["4548-4", "1558-6"]
+    aggregation: any at or above D3's diabetic thresholds
+    never_missing: true
+    unit: 0 or 1
+    clinical_rationale: An unconfirmed old abnormal result (the B1 cases of step 4b); by D3 it is older than 455 days in the diabetes cohort.
+    leakage_notes: Samples visible at T only, at their version visible at T; all history.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: lab_glucose_tests_n
+    tasks: [diabetes]
+    family: labs
+    source: lab_results
+    concept: ["4548-4", "1558-6"]
+    aggregation: count of samples collected before the index sampling day (the index check-up's own tests left out, the user's decision C2, 22 Oct 2026)
+    window_days: 730
+    never_missing: true
+    unit: tests
+    clinical_rationale: Earlier testing intensity; a suspicion signal (F6), evaluated without it in Phase 7.
+    leakage_notes: Samples visible at T only, at their version visible at T (design rules 1 and 3); window by event_time. Each sample counts once, however many versions.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: lab_days_between_glucose_tests
+    tasks: [diabetes]
+    family: labs
+    source: lab_results
+    concept: ["4548-4", "1558-6"]
+    aggregation: days from the previous sampling day to the index sampling day
+    unit: days
+    clinical_rationale: Testing pattern (guide 13.4); a suspicion signal (F6).
+    leakage_notes: Samples visible at T only. Measured to the index sampling day, not to T, since T is the lab's reporting time (design section 4).
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: lab_egfr_last
+    tasks: [diabetes, hypertension]
+    family: labs
+    source: lab_results
+    concept: "2160-0"
+    aggregation: CKD-EPI 2021 from the last creatinine; missing when sex is not recorded
+    window_days: 730
+    unit: mL/min/1.73 m2
+    clinical_rationale: Kidney function (guide 6.6); without a race term.
+    leakage_notes: Samples visible at T only, at their version visible at T (design rules 1 and 3); window by event_time. Age is taken on the sample's collection day, sex from members (assumed known from joining, design rule 7).
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: lab_chol_last
+    tasks: [diabetes, hypertension]
+    family: labs
+    source: lab_results
+    concept: "2093-3"
+    aggregation: last
+    window_days: 730
+    unit: mg/dL
+    clinical_rationale: Cardiometabolic profile.
+    leakage_notes: Samples visible at T only, at their version visible at T (design rules 1 and 3); window by event_time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: kiosk_sbp_last
+    tasks: [diabetes]
+    family: kiosk
+    source: vitals (kiosk)
+    concept: sbp
+    aggregation: last reading
+    window_days: 365
+    unit: mm[Hg]
+    clinical_rationale: Hypertension is a diabetes risk factor.
+    leakage_notes: Kiosk readings visible at T only (available_time; late syncs are invisible until synced), window by event_time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: kiosk_dbp_last
+    tasks: [diabetes]
+    family: kiosk
+    source: vitals (kiosk)
+    concept: dbp
+    aggregation: last reading
+    window_days: 365
+    unit: mm[Hg]
+    clinical_rationale: Hypertension is a diabetes risk factor.
+    leakage_notes: Kiosk readings visible at T only (available_time; late syncs are invisible until synced), window by event_time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: kiosk_visits_n
+    tasks: [diabetes, hypertension]
+    family: kiosk
+    source: vitals (kiosk)
+    aggregation: kiosk visits (readings within the threshold's minutes of a visit's first reading are one visit)
+    window_days: 365
+    never_missing: true
+    thresholds: {visit_minutes: 10}
+    unit: visits
+    clinical_rationale: Engagement (diabetes); follow-up intensity (hypertension), driven by a generator setting (design section 7).
+    leakage_notes: Kiosk readings visible at T only (available_time; late syncs are invisible until synced), window by event_time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026; 10-minute visits, user's decision 21 Oct 2026
+  - name: kiosk_bmi_last
+    tasks: [diabetes, hypertension]
+    family: kiosk
+    source: vitals (kiosk)
+    aggregation: last weight over the squared median of all visible heights
+    window_days: 365
+    unit: kg/m2
+    clinical_rationale: Strong risk factor (guide 13.5); the median steadies height.
+    leakage_notes: Kiosk readings visible at T only (available_time; late syncs are invisible until synced), window by event_time. Heights from all visible history.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: kiosk_weight_change_365
+    tasks: [diabetes, hypertension]
+    family: kiosk
+    source: vitals (kiosk)
+    concept: weight_kg
+    aggregation: last minus first weight
+    window_days: 365
+    min_points: 2
+    min_span_days: 180
+    unit: kg
+    clinical_rationale: Weight gain (guide 9.4).
+    leakage_notes: Kiosk readings visible at T only (available_time; late syncs are invisible until synced), window by event_time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: kiosk_sbp_index
+    tasks: [hypertension]
+    family: kiosk
+    source: vitals (kiosk)
+    concept: sbp
+    aggregation: latest_synced reading
+    unit: mm[Hg]
+    clinical_rationale: How close to 140/90 the member is now (F11).
+    leakage_notes: Computed afresh from canonical vitals, never from the cohort file; the same tie rule as the cohort (latest available_time, then latest event_time).
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: kiosk_dbp_index
+    tasks: [hypertension]
+    family: kiosk
+    source: vitals (kiosk)
+    concept: dbp
+    aggregation: latest_synced reading
+    unit: mm[Hg]
+    clinical_rationale: How close to 140/90 the member is now (F11).
+    leakage_notes: Computed afresh from canonical vitals, never from the cohort file; the same tie rule as the cohort.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: kiosk_sbp_mean_90
+    tasks: [hypertension]
+    family: kiosk
+    source: vitals (kiosk)
+    concept: sbp
+    aggregation: mean
+    window_days: 90
+    unit: mm[Hg]
+    clinical_rationale: The quantity of D16's check (b), as a number.
+    leakage_notes: Kiosk readings visible at T only (available_time; late syncs are invisible until synced), window by event_time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: kiosk_dbp_mean_90
+    tasks: [hypertension]
+    family: kiosk
+    source: vitals (kiosk)
+    concept: dbp
+    aggregation: mean
+    window_days: 90
+    unit: mm[Hg]
+    clinical_rationale: The quantity of D16's check (b), as a number.
+    leakage_notes: Kiosk readings visible at T only (available_time; late syncs are invisible until synced), window by event_time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: kiosk_sbp_max_365
+    tasks: [hypertension]
+    family: kiosk
+    source: vitals (kiosk)
+    concept: sbp
+    aggregation: max
+    window_days: 365
+    unit: mm[Hg]
+    clinical_rationale: The highest recent reading.
+    leakage_notes: Kiosk readings visible at T only (available_time; late syncs are invisible until synced), window by event_time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: kiosk_sbp_sd_365
+    tasks: [hypertension]
+    family: kiosk
+    source: vitals (kiosk)
+    concept: sbp
+    aggregation: sd
+    window_days: 365
+    min_points: 3
+    unit: mm[Hg]
+    clinical_rationale: Variability predicts loss of control.
+    leakage_notes: Kiosk readings visible at T only (available_time; late syncs are invisible until synced), window by event_time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: kiosk_sbp_slope_year
+    tasks: [hypertension]
+    family: kiosk
+    source: vitals (kiosk)
+    concept: sbp
+    aggregation: slope_per_year through visit means (readings within the threshold's minutes of a visit's first reading are one visit; points and span count visits)
+    window_days: 365
+    min_points: 3
+    min_span_days: 90
+    thresholds: {visit_minutes: 10}
+    unit: mm[Hg] per year
+    clinical_rationale: Trend.
+    leakage_notes: Kiosk readings visible at T only (available_time; late syncs are invisible until synced), window by event_time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026; slope through visit means, user's decision 22 Oct 2026
+  - name: kiosk_days_since_prev
+    tasks: [hypertension]
+    family: kiosk
+    source: vitals (kiosk)
+    aggregation: days from the previous visit (its first reading; the index reading's own visit excluded) to the index reading
+    thresholds: {visit_minutes: 10}
+    unit: days
+    clinical_rationale: Follow-up gap.
+    leakage_notes: Kiosk readings visible at T only (available_time; late syncs are invisible until synced), window by event_time. The index reading is the latest_synced one; all visible history.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026; 10-minute visits, user's decision 21 Oct 2026
+  - name: kiosk_pulse_last
+    tasks: [hypertension]
+    family: kiosk
+    source: vitals (kiosk)
+    concept: pulse
+    aggregation: last
+    window_days: 365
+    unit: /min
+    clinical_rationale: Resting pulse.
+    leakage_notes: Kiosk readings visible at T only (available_time; late syncs are invisible until synced), window by event_time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: home_has_data_90
+    tasks: [hypertension]
+    family: home_bp
+    source: vitals (home_bp, device)
+    aggregation: any session
+    window_days: 90
+    never_missing: true
+    unit: 0 or 1
+    clinical_rationale: Separates no cuff from normal home BP (F8); Phase 7 runs a no-home variant.
+    leakage_notes: Home device readings visible at T only; sessions are built after that filter, so no session spans T (design rule 4). Manual readings are left out (F7).
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: home_sessions_n_30
+    tasks: [hypertension]
+    family: home_bp
+    source: vitals (home_bp, device)
+    aggregation: count of sessions
+    window_days: 30
+    never_missing: true
+    unit: sessions
+    clinical_rationale: Frequency is part of the signal (guide 9.6); generator-driven (design section 7).
+    leakage_notes: Home device readings visible at T only; sessions are built after that filter, so no session spans T (design rule 4). Manual readings are left out (F7).
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: home_days_measured_30
+    tasks: [hypertension]
+    family: home_bp
+    source: vitals (home_bp, device)
+    aggregation: Indian calendar days with a session
+    window_days: 30
+    never_missing: true
+    unit: days
+    clinical_rationale: Frequency (guide 9.6); generator-driven (design section 7).
+    leakage_notes: Home device readings visible at T only; sessions are built after that filter, so no session spans T (design rule 4). Manual readings are left out (F7). A session's day is its first reading's.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: home_sbp_mean_30
+    tasks: [hypertension]
+    family: home_bp
+    source: vitals (home_bp, device)
+    concept: sbp
+    aggregation: mean of session means
+    window_days: 30
+    min_points: 3
+    unit: mm[Hg]
+    clinical_rationale: Home BP, with its own lower thresholds; never pooled with kiosk values (guide 5.4, 9.4).
+    leakage_notes: Home device readings visible at T only; sessions are built after that filter, so no session spans T (design rule 4). Manual readings are left out (F7).
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: home_dbp_mean_30
+    tasks: [hypertension]
+    family: home_bp
+    source: vitals (home_bp, device)
+    concept: dbp
+    aggregation: mean of session means
+    window_days: 30
+    min_points: 3
+    unit: mm[Hg]
+    clinical_rationale: Home BP, never pooled with kiosk values (guide 5.4, 9.4).
+    leakage_notes: Home device readings visible at T only; sessions are built after that filter, so no session spans T (design rule 4). Manual readings are left out (F7).
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: home_sbp_sd_30
+    tasks: [hypertension]
+    family: home_bp
+    source: vitals (home_bp, device)
+    concept: sbp
+    aggregation: sd of session means
+    window_days: 30
+    min_points: 3
+    unit: mm[Hg]
+    clinical_rationale: Home BP variability.
+    leakage_notes: Home device readings visible at T only; sessions are built after that filter, so no session spans T (design rule 4). Manual readings are left out (F7).
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: home_share_high_30
+    tasks: [hypertension]
+    family: home_bp
+    source: vitals (home_bp, device)
+    aggregation: share of sessions at the thresholds or above
+    window_days: 30
+    min_points: 3
+    thresholds: {sbp: 135, dbp: 85}
+    unit: share
+    clinical_rationale: Guide 9.4's home thresholds, 135/85.
+    leakage_notes: Home device readings visible at T only; sessions are built after that filter, so no session spans T (design rule 4). Manual readings are left out (F7).
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: home_morning_evening_sbp_90
+    tasks: [hypertension]
+    family: home_bp
+    source: vitals (home_bp, device)
+    aggregation: mean morning minus mean evening session systolic
+    window_days: 90
+    min_points: 2
+    thresholds: {morning: [4, 10], evening: [17, 23]}
+    unit: mm[Hg]
+    clinical_rationale: Morning surge (guide 9.4); generator-driven (design section 7).
+    leakage_notes: Home device readings visible at T only; sessions are built after that filter, so no session spans T (design rule 4). Manual readings are left out (F7). Part of the day by the session's first reading, Indian time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: home_days_since_last
+    tasks: [hypertension]
+    family: home_bp
+    source: vitals (home_bp, device)
+    aggregation: days from the last session to T
+    unit: days
+    clinical_rationale: Engagement; generator-driven (design section 7).
+    leakage_notes: Home device readings visible at T only; sessions are built after that filter, so no session spans T (design rule 4). Manual readings are left out (F7). All visible history.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: home_manual_share_90
+    tasks: [hypertension]
+    family: home_bp
+    source: vitals (home_bp)
+    aggregation: share of home readings typed in
+    window_days: 90
+    unit: share
+    clinical_rationale: Manual entries are less trustworthy (guide 9.2); kept apart from the device features (F7).
+    leakage_notes: Home readings visible at T only, device and manual.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: rx_bp_treated
+    tasks: [diabetes]
+    family: meds
+    source: prescriptions (pharmacy orders)
+    aggregation: any dispensing with a component on D7's BP list (C02, C03, C07, C08, C09 in configs/labels.yaml, the one prefix list allowed)
+    window_days: 180
+    never_missing: true
+    unit: flag
+    clinical_rationale: Hypertension treatment as a comorbidity.
+    leakage_notes: Pharmacy dispensings visible at T only (delivery is both event and available time, labels design 2); window by delivery; a combination brand is one line.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: rx_statin
+    tasks: [diabetes, hypertension]
+    family: meds
+    source: prescriptions (pharmacy orders)
+    concept: statin
+    aggregation: any dispensing of the class
+    window_days: 365
+    never_missing: true
+    unit: flag
+    clinical_rationale: Cardiometabolic profile.
+    leakage_notes: Pharmacy dispensings visible at T only (delivery is both event and available time, labels design 2); window by delivery; a combination brand is one line.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: rx_glucose_raising_n
+    tasks: [diabetes]
+    family: meds
+    source: prescriptions (pharmacy orders)
+    concept: [thiazide, thiazide_like, beta_blocker, systemic_glucocorticoid, antipsychotic, calcineurin_inhibitor]
+    aggregation: dispensings with a component of the classes (F12)
+    window_days: 365
+    never_missing: true
+    unit: dispensings
+    clinical_rationale: Drugs that raise glucose (guide 8.5, F12); no glucose effect in the generator (design section 7).
+    leakage_notes: Pharmacy dispensings visible at T only (delivery is both event and available time, labels design 2); window by delivery; a combination brand is one line.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: rx_classes_n
+    tasks: [diabetes]
+    family: meds
+    source: prescriptions (pharmacy orders)
+    aggregation: distinct drug classes dispensed; A10, strips and rows with no class removed first
+    window_days: 365
+    never_missing: true
+    unit: classes
+    clinical_rationale: Polypharmacy.
+    leakage_notes: Pharmacy dispensings visible at T only (delivery is both event and available time, labels design 2); window by delivery; a combination brand is one line.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: rx_bp_classes_180
+    tasks: [hypertension]
+    family: meds
+    source: prescriptions (pharmacy orders)
+    aggregation: distinct drug classes among dispensings on D7's BP list (C02, C03, C07, C08, C09 in configs/labels.yaml, the one prefix list allowed)
+    window_days: 180
+    never_missing: true
+    unit: classes
+    clinical_rationale: Treatment intensity (guide 8.3).
+    leakage_notes: Pharmacy dispensings visible at T only (delivery is both event and available time, labels design 2); window by delivery; a combination brand is one line.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: rx_bp_days_since_last
+    tasks: [hypertension]
+    family: meds
+    source: prescriptions (pharmacy orders)
+    aggregation: days from the last dispensing on D7's BP list (C02, C03, C07, C08, C09 in configs/labels.yaml, the one prefix list allowed) to T
+    unit: days
+    clinical_rationale: Refill gaps, a continuity proxy since days of supply are unknown (F9); generator-driven (design section 7).
+    leakage_notes: Pharmacy dispensings visible at T only (delivery is both event and available time); all visible history.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: rx_bp_blocks_dispensed_180
+    tasks: [hypertension]
+    family: meds
+    source: prescriptions (pharmacy orders)
+    aggregation: number of the six 30-day blocks before T with a dispensing on D7's BP list (C02, C03, C07, C08, C09 in configs/labels.yaml, the one prefix list allowed)
+    window_days: 180
+    never_missing: true
+    unit: blocks
+    clinical_rationale: Refill regularity (F9); generator-driven (design section 7).
+    leakage_notes: Pharmacy dispensings visible at T only (delivery is both event and available time, labels design 2); window by delivery; a combination brand is one line.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: rx_bp_new_start_180
+    tasks: [hypertension]
+    family: meds
+    source: prescriptions (pharmacy orders)
+    aggregation: 1 when no dispensing on D7's BP list (C02, C03, C07, C08, C09 in configs/labels.yaml, the one prefix list allowed) was delivered in the 181 to 360 days before T
+    window_days: 360
+    never_missing: true
+    thresholds: {recent_days: 180}
+    unit: flag
+    clinical_rationale: Treatment just started; a treatment signal (F6).
+    leakage_notes: Pharmacy dispensings visible at T only (delivery is both event and available time, labels design 2); window by delivery; a combination brand is one line.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: rx_bp_class_added_180
+    tasks: [hypertension]
+    family: meds
+    source: prescriptions (pharmacy orders)
+    aggregation: 1 when a BP class dispensed in the last 180 days was not dispensed in the 181 to 360 days before; missing when there was no dispensing on D7's BP list (C02, C03, C07, C08, C09 in configs/labels.yaml, the one prefix list allowed) then
+    window_days: 360
+    thresholds: {recent_days: 180}
+    unit: flag
+    clinical_rationale: Treatment just intensified; a treatment signal (F6). Only dispensings at or before T (guide 8.6 bans escalation after T).
+    leakage_notes: Pharmacy dispensings visible at T only (delivery is both event and available time, labels design 2); window by delivery; a combination brand is one line.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: rx_nsaid_n
+    tasks: [hypertension]
+    family: meds
+    source: prescriptions (pharmacy orders)
+    concept: nsaid
+    aggregation: dispensings with a component of the class
+    window_days: 365
+    never_missing: true
+    unit: dispensings
+    clinical_rationale: NSAIDs raise BP (guide 8.5).
+    leakage_notes: Pharmacy dispensings visible at T only (delivery is both event and available time, labels design 2); window by delivery; a combination brand is one line.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: rx_glucose_lowering
+    tasks: [hypertension]
+    family: meds
+    source: prescriptions (pharmacy orders)
+    concept: [insulin, biguanide, sulfonylurea, alpha_glucosidase_inhibitor, thiazolidinedione, dpp4_inhibitor, glp1_agonist, sglt2_inhibitor, other_glucose_lowering]
+    aggregation: any dispensing with a glucose-lowering (A10) component
+    window_days: 365
+    never_missing: true
+    unit: flag
+    clinical_rationale: Diabetes as a comorbidity; allowed for hypertension only (guide 8.6 bans A10 for diabetes).
+    leakage_notes: Pharmacy dispensings visible at T only (delivery is both event and available time, labels design 2); window by delivery; a combination brand is one line.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: demo_age
+    tasks: [diabetes, hypertension]
+    family: demo
+    source: members
+    concept: birth_date
+    aggregation: whole years on the Indian calendar day of T (the birthday counts)
+    never_missing: true
+    unit: years
+    clinical_rationale: Risk of both outcomes rises with age (guide 13.1).
+    leakage_notes: Birth date is fixed; age is measured to the as-of time, never to the extract or today.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: demo_male
+    tasks: [diabetes, hypertension]
+    family: demo
+    source: members
+    concept: sex
+    aggregation: 1 for M, 0 for F; missing when sex is not recorded (21 Oct 2026)
+    unit: flag
+    clinical_rationale: Sex differences in risk; its missing indicator separates "eGFR missing because sex is not recorded" from "no creatinine" (the user's decision of 21 Oct 2026).
+    leakage_notes: The members table is a snapshot at the extract; sex is taken as known from joining (design rule 7 and trap 9; a question for AkosMD).
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026; missing indicator 21 Oct 2026
+  - name: demo_fam_hx_diabetes
+    tasks: [diabetes]
+    family: demo
+    source: members
+    concept: fam_hx_diabetes
+    aggregation: 1 recorded yes, 0 recorded no; missing when not recorded (null is not No, F4)
+    unit: flag
+    clinical_rationale: Strong risk factor (guide 13.1).
+    leakage_notes: The members table is a snapshot at the extract; family history is taken as known from joining (design rule 7 and trap 9).
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: demo_fam_hx_hypertension
+    tasks: [hypertension]
+    family: demo
+    source: members
+    concept: fam_hx_hypertension
+    aggregation: 1 recorded yes, 0 recorded no; missing when not recorded (null is not No, F4)
+    unit: flag
+    clinical_rationale: Risk factor for hypertension and its control.
+    leakage_notes: The members table is a snapshot at the extract; family history is taken as known from joining (design rule 7 and trap 9).
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: demo_observable_days
+    tasks: [diabetes, hypertension]
+    family: demo
+    source: members
+    concept: enrolled_at
+    aggregation: T minus the later of enrolled_at and the data start (configs/labels.yaml)
+    never_missing: true
+    unit: days
+    clinical_rationale: How much history the programme can see; counts are shorter when it is short (design section 2). Can act as a clock (trap 6).
+    leakage_notes: Measured to the as-of time; left_at is never read (design rule 7).
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: dx_prediabetes
+    tasks: [diabetes]
+    family: dx
+    source: diagnoses
+    concept: [prediabetes]
+    aggregation: any visible R73 code, entered or inferred (the adapter infers R73.9 from "raised sugars" and "prediabetes")
+    window_days: 730
+    never_missing: true
+    unit: flag
+    clinical_rationale: A pre-diagnosis signal (inputs item 3b); a suspicion signal (F6).
+    leakage_notes: Diagnoses visible at T only (available_time is when the consult note closed); window by consult time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: dx_hypertension
+    tasks: [diabetes]
+    family: dx
+    source: diagnoses
+    concept: [hypertension_include, htn_known]
+    aggregation: any visible I10 to I13 code or hypertension text, the lists of step 4c
+    never_missing: true
+    unit: flag
+    clinical_rationale: Comorbidity.
+    leakage_notes: Diagnoses visible at T only (available_time is when the consult note closed); all visible history.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: dx_pcos
+    tasks: [diabetes]
+    family: dx
+    source: diagnoses
+    concept: [pcos]
+    aggregation: any visible E28.2 code
+    never_missing: true
+    unit: flag
+    clinical_rationale: Risk factor (guide 13.1).
+    leakage_notes: Diagnoses visible at T only (available_time is when the consult note closed); all visible history.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: dx_gdm_history
+    tasks: [diabetes]
+    family: dx
+    source: diagnoses
+    concept: [diabetes_gestational, dm_gestational]
+    aggregation: a gestational diabetes code or text (the dm_gestational group as fixed under F14) with event_time before T minus 365 days
+    thresholds: {recent_days: 365}
+    never_missing: true
+    unit: flag
+    clinical_rationale: Past gestational diabetes is a strong risk factor (D14); the exact complement of D14's exclusion.
+    leakage_notes: Diagnoses visible at T only (available_time is when the consult note closed); all visible history.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: dx_steroid_dm_history
+    tasks: [diabetes]
+    family: dx
+    source: diagnoses
+    concept: [dm_steroid]
+    aggregation: a steroid-induced diabetes text with event_time before T minus 365 days
+    thresholds: {recent_days: 365}
+    never_missing: true
+    unit: flag
+    clinical_rationale: Past steroid-induced hyperglycaemia (D14); the exact complement of D14's exclusion.
+    leakage_notes: Diagnoses visible at T only (available_time is when the consult note closed); all visible history.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: dx_diabetes
+    tasks: [hypertension]
+    family: dx
+    source: diagnoses
+    concept: [diabetes_any, dm_known, dm_mention, dm_type1, dm_gestational, dm_steroid]
+    aggregation: any visible diabetes code (diabetes_any) or text of any diabetes type (dm_known, dm_mention, dm_type1, dm_gestational, dm_steroid); "any diabetes" (the user's decision of 22 Oct 2026)
+    never_missing: true
+    unit: flag
+    clinical_rationale: Comorbidity.
+    leakage_notes: Diagnoses visible at T only (available_time is when the consult note closed); all visible history.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026
+  - name: dx_consults_n
+    tasks: [diabetes, hypertension]
+    family: dx
+    source: diagnoses
+    aggregation: distinct teleconsult times
+    window_days: 365
+    never_missing: true
+    unit: consults
+    clinical_rationale: Engagement with the programme.
+    leakage_notes: Diagnoses visible at T only (available_time is when the consult note closed); window by consult time.
+    reviewed_by: user (clinician stand-in), step 5a sign-off, 15 Oct 2026

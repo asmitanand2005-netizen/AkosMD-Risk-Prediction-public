@@ -1,0 +1,9 @@
+# Written by scripts/sign_validation_plan.py (step 7b); do not edit by hand. Step 7c checks it.
+signed_by: Asmit Anand
+role: clinical lead and ML lead (the user stands in)
+signed_on: '2026-10-23'
+review: step 7b independent review, each finding judged by a second agent and the
+  accepted ones applied before this plan was regenerated (DECISIONS.md, 23 Oct 2026)
+sha256:
+  validation_plan: b8873b56fa2fd5f8fcfebf8ab09558815e967cb884cd529cb5193c859712828a
+  frozen_record: 9333e33d64f4fe57262c2acd6e7ce0f4025ccb84c8889ab70d1147e1d94deaf0
